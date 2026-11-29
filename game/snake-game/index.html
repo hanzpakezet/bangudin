@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="neon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snake Modern — Arcade Edition</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Space Grotesk, Inter, dan Press Start 2P untuk tema Retro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =====================================================================
+       VARIABEL TEMA (Neon Cyber, Retro Classic, Minimalist Light)
+       ===================================================================== */
+    :root,
+    [data-theme="neon"] {
+      --bg-page: #050814;
+      --bg-page-grad: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.14), transparent 45%),
+                      radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.16), transparent 45%),
+                      #050814;
+      --bg-panel: rgba(15, 23, 42, 0.78);
+      --bg-panel-solid: #0f172a;
+      --border-panel: rgba(56, 189, 248, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.55);
+      --accent-secondary: #38bdf8;
+      --board-bg: #070d1c;
+      --board-grid: rgba(56, 189, 248, 0.06);
+      --board-border: rgba(16, 185, 129, 0.45);
+      --board-shadow: 0 0 32px rgba(16, 185, 129, 0.16), inset 0 0 24px rgba(2, 6, 23, 0.85);
+      --btn-bg: rgba(30, 41, 59, 0.85);
+      --btn-hover: rgba(51, 65, 85, 0.95);
+      --btn-active-bg: linear-gradient(135deg, #10b981, #06b6d4);
+      --btn-active-text: #04131c;
+      --overlay-bg: rgba(5, 8, 20, 0.84);
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    [data-theme="retro"] {
+      --bg-page: #0a140a;
+      --bg-page-grad: radial-gradient(circle at 50% 30%, rgba(34, 197, 94, 0.12), transparent 60%),
+                      #0a140a;
+      --bg-panel: rgba(16, 32, 16, 0.92);
+      --bg-panel-solid: #102010;
+      --border-panel: rgba(74, 222, 128, 0.4);
+      --text-main: #dcfce7;
+      --text-muted: #86efac;
+      --accent: #4ade80;
+      --accent-glow: rgba(74, 222, 128, 0.5);
+      --accent-secondary: #facc15;
+      --board-bg: #0d1c0d;
+      --board-grid: rgba(74, 222, 128, 0.11);
+      --board-border: #4ade80;
+      --board-shadow: 0 0 22px rgba(74, 222, 128, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.8);
+      --btn-bg: #142a14;
+      --btn-hover: #1e3f1e;
+      --btn-active-bg: #4ade80;
+      --btn-active-text: #052e16;
+      --overlay-bg: rgba(8, 18, 8, 0.9);
+      --font-display: 'Press Start 2P', monospace;
+      --font-body: 'Space Grotesk', monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-page-grad: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.1), transparent 45%),
+                      radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.1), transparent 45%),
+                      #f1f5f9;
+      --bg-panel: rgba(255, 255, 255, 0.88);
+      --bg-panel-solid: #ffffff;
+      --border-panel: rgba(148, 163, 184, 0.35);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-glow: rgba(5, 150, 105, 0.25);
+      --accent-secondary: #6366f1;
+      --board-bg: #ffffff;
+      --board-grid: rgba(15, 23, 42, 0.055);
+      --board-border: rgba(15, 23, 42, 0.15);
+      --board-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.14), inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+      --btn-bg: #e2e8f0;
+      --btn-hover: #cbd5e1;
+      --btn-active-bg: linear-gradient(135deg, #059669, #10b981);
+      --btn-active-text: #ffffff;
+      --overlay-bg: rgba(248, 250, 252, 0.88);
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    /* =====================================================================
+       BASE & LAYOUT STYLES
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg-page-grad);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    [data-theme="retro"] .retro-title-scale {
+      font-size: 0.95rem !important;
+      line-height: 1.5;
+    }
+
+    .glass-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* =====================================================================
+       GAME BOARD & EFFECTS
+       ===================================================================== */
+    .board-wrapper {
+      position: relative;
+      border-radius: 1.25rem;
+      border: 2px solid var(--board-border);
+      background: var(--board-bg);
+      box-shadow: var(--board-shadow);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.3s ease;
+      touch-action: none; /* Mencegah scroll halaman saat swipe di kanvas */
+    }
+
+    /* Efek visual saat Shield / Tembus Dinding aktif */
+    .board-wrapper.shield-active {
+      border-color: #38bdf8 !important;
+      border-style: dashed;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.55), inset 0 0 22px rgba(56, 189, 248, 0.22) !important;
+    }
+
+    /* Efek visual saat Slow Motion aktif */
+    .board-wrapper.slowmo-active {
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.5), inset 0 0 24px rgba(168, 85, 247, 0.2) !important;
+    }
+
+    /* Scanline halus khusus tema Retro Classic */
+    [data-theme="retro"] .board-wrapper::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 5;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =====================================================================
+       BUTTONS & CONTROLS
+       ===================================================================== */
+    .ui-btn {
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-panel);
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .ui-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .ui-btn:active {
+      transform: scale(0.94);
+    }
+
+    .ui-btn.active-pill {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-text);
+      border-color: transparent;
+      font-weight: 700;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .primary-cta {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-text);
+      font-weight: 800;
+      box-shadow: 0 8px 24px var(--accent-glow);
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.96);
+    }
+
+    /* Tombol D-Pad sentuh untuk Mobile/Tablet */
+    .dpad-btn {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-panel);
+      color: var(--text-main);
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      transform: scale(0.9);
+      background: var(--btn-active-bg);
+      color: var(--btn-active-text);
+      border-color: transparent;
+    }
+
+    /* Overlay menu di atas papan game */
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      transition: opacity 0.22s ease;
+    }
+
+    .game-overlay.hidden-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Animasi denyut halus untuk status aktif */
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 1.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-[100dvh] p-2 sm:p-4">
+
+  <!-- ===================================================================
+       CONTAINER UTAMA GAME
+       =================================================================== -->
+  <div id="appContainer" class="w-full max-w-[540px] flex flex-col gap-2.5 sm:gap-3">
+
+    <!-- HEADER: Judul, Tema Cepat, dan Kontrol Audio/Pause -->
+    <header class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+      <!-- Brand / Judul -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-md shrink-0"
+             style="background: var(--btn-active-bg); color: var(--btn-active-text);">
+          <!-- Ikon Ular SVG -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17c0-3 2.5-5 5.5-5h3c3 0 5.5-2 5.5-5 0-1.7-1.3-3-3-3H9" />
+            <circle cx="16.5" cy="7" r="1" fill="currentColor" />
+            <path d="M5 17c0 1.7 1.3 3 3 3h8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display retro-title-scale text-base sm:text-lg font-bold leading-tight tracking-tight">
+            SNAKE MODERN
+          </h1>
+          <p class="text-[11px] leading-tight" style="color: var(--text-muted);">Arcade Edition</p>
+        </div>
+      </div>
+
+      <!-- Tombol Ganti Tema Cepat + Audio + Pause -->
+      <div class="flex items-center gap-1.5 ml-auto">
+        <!-- Theme Switcher -->
+        <div class="flex items-center p-0.5 rounded-xl border" style="border-color: var(--border-panel); background: var(--bg-panel-solid);" role="group" aria-label="Pilih Tema">
+          <button type="button" data-theme-btn="neon" title="Tema Neon Cyber"
+                  class="theme-btn ui-btn active-pill px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border-0">
+            Neon
+          </button>
+          <button type="button" data-theme-btn="retro" title="Tema Retro Classic"
+                  class="theme-btn ui-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border-0 bg-transparent">
+            Retro
+          </button>
+          <button type="button" data-theme-btn="light" title="Tema Minimalist Light"
+                  class="theme-btn ui-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border-0 bg-transparent">
+            Light
+          </button>
+        </div>
+
+        <!-- Tombol Mute / Unmute -->
+        <button type="button" id="muteBtn" title="Suara Aktif / Mati"
+                class="ui-btn w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0" aria-label="Mute atau Unmute Suara">
+          <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Tombol Pause / Resume -->
+        <button type="button" id="pauseBtn" title="Pause / Resume (Spasi)"
+                class="ui-btn w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0" aria-label="Pause atau Lanjutkan">
+          <svg id="iconPause" class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg id="iconPlay" class="w-4 h-4 sm:w-5 sm:h-5 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- HUD SKOR & STATUS POWER-UP / BONUS -->
+    <section class="grid grid-cols-3 gap-2">
+      <!-- Skor Saat Ini -->
+      <div class="glass-panel rounded-xl px-3 py-2 flex flex-col justify-center">
+        <span class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--text-muted);">Skor</span>
+        <span id="scoreDisplay" class="font-display text-lg sm:text-xl font-bold leading-tight">0</span>
+      </div>
+
+      <!-- High Score -->
+      <div class="glass-panel rounded-xl px-3 py-2 flex flex-col justify-center">
+        <span class="text-[10px] uppercase tracking-wider font-semibold flex items-center gap-1" style="color: var(--text-muted);">
+          <span>🏆</span> Terbaik
+        </span>
+        <span id="highScoreDisplay" class="font-display text-lg sm:text-xl font-bold leading-tight" style="color: var(--accent);">0</span>
+      </div>
+
+      <!-- Kecepatan / Level -->
+      <div class="glass-panel rounded-xl px-3 py-2 flex flex-col justify-center">
+        <span class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--text-muted);">Kecepatan</span>
+        <div class="flex items-baseline gap-1">
+          <span id="speedDisplay" class="font-display text-lg sm:text-xl font-bold leading-tight">1.0x</span>
+          <span id="diffBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md hidden sm:inline-block"
+                style="background: var(--btn-bg); color: var(--text-muted);">Normal</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAR TIMER AKTIF (Bonus Emas, Slow Motion, Shield) -->
+    <section id="timersContainer" class="flex flex-col gap-1.5 min-h-[26px] justify-center">
+      <!-- Placeholder info singkat saat belum ada timer aktif -->
+      <div id="idleHintBar" class="flex items-center justify-between text-[11px] px-1" style="color: var(--text-muted);">
+        <span>🍎 +10 &nbsp;•&nbsp; 🌟 +50 &nbsp;•&nbsp; ⏱️ SlowMo &nbsp;•&nbsp; 🛡️ Tembus Dinding</span>
+        <span class="hidden sm:inline font-medium">Spasi: Pause</span>
+      </div>
+
+      <!-- Timer Makanan Bonus Emas -->
+      <div id="bonusTimerRow" class="hidden items-center gap-2 glass-panel rounded-lg px-2.5 py-1">
+        <span class="text-xs font-bold whitespace-nowrap text-amber-400">🌟 Bonus +50</span>
+        <div class="flex-1 h-2 rounded-full overflow-hidden bg-slate-700/40">
+          <div id="bonusTimerBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-[width] duration-75" style="width: 100%;"></div>
+        </div>
+        <span id="bonusTimerText" class="text-[11px] font-mono font-bold w-8 text-right text-amber-400">6.0s</span>
+      </div>
+
+      <!-- Timer Power-Up Slow Motion -->
+      <div id="slowmoTimerRow" class="hidden items-center gap-2 glass-panel rounded-lg px-2.5 py-1 animate-pulse-soft">
+        <span class="text-xs font-bold whitespace-nowrap text-purple-400">⏱️ Slow Motion</span>
+        <div class="flex-1 h-2 rounded-full overflow-hidden bg-slate-700/40">
+          <div id="slowmoTimerBar" class="h-full rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400 transition-[width] duration-75" style="width: 100%;"></div>
+        </div>
+        <span id="slowmoTimerText" class="text-[11px] font-mono font-bold w-8 text-right text-purple-400">5.0s</span>
+      </div>
+
+      <!-- Timer Power-Up Shield / Tembus Dinding -->
+      <div id="shieldTimerRow" class="hidden items-center gap-2 glass-panel rounded-lg px-2.5 py-1 animate-pulse-soft">
+        <span class="text-xs font-bold whitespace-nowrap text-sky-400">🛡️ Tembus Dinding</span>
+        <div class="flex-1 h-2 rounded-full overflow-hidden bg-slate-700/40">
+          <div id="shieldTimerBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-[width] duration-75" style="width: 100%;"></div>
+        </div>
+        <span id="shieldTimerText" class="text-[11px] font-mono font-bold w-8 text-right text-sky-400">8.0s</span>
+      </div>
+    </section>
+
+    <!-- PAPAN GAME (CANVAS RESPONSIF + OVERLAY MENU) -->
+    <main class="flex items-center justify-center w-full">
+      <div id="boardWrapper" class="board-wrapper w-full aspect-square max-w-[460px]">
+        <canvas id="gameCanvas" aria-label="Papan Permainan Snake Modern"></canvas>
+
+        <!-- 1. OVERLAY START MENU -->
+        <div id="startOverlay" class="game-overlay text-center">
+          <div class="mb-3 sm:mb-4">
+            <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase mb-2"
+                  style="background: var(--btn-bg); color: var(--accent);">
+              Siap Bermain
+            </span>
+            <h2 class="font-display retro-title-scale text-2xl sm:text-3xl font-extrabold tracking-tight">
+              SNAKE MODERN
+            </h2>
+            <p class="text-xs sm:text-sm mt-1 max-w-[280px] mx-auto" style="color: var(--text-muted);">
+              Kumpulkan buah, kejar bonus emas, dan manfaatkan power-up!
+            </p>
+          </div>
+
+          <!-- Pilihan Tingkat Kesulitan -->
+          <div class="w-full max-w-[290px] mb-4 sm:mb-5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+              Pilih Tingkat Kesulitan
+            </p>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Tingkat Kesulitan">
+              <button type="button" data-diff="easy" class="diff-btn ui-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold">
+                Santai
+              </button>
+              <button type="button" data-diff="normal" class="diff-btn ui-btn active-pill py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold">
+                Normal
+              </button>
+              <button type="button" data-diff="fast" class="diff-btn ui-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold">
+                Cepat
+              </button>
+            </div>
+          </div>
+
+          <!-- Tombol Mulai -->
+          <button type="button" id="startGameBtn"
+                  class="primary-cta w-full max-w-[230px] py-3 px-6 rounded-2xl text-sm sm:text-base tracking-wide">
+            ▶ MULAI MAIN
+          </button>
+
+          <!-- Info Kontrol Singkat -->
+          <p class="text-[11px] mt-4 leading-relaxed" style="color: var(--text-muted);">
+            Desktop: <b>Panah / WASD</b> &bull; <b>Spasi</b> Pause<br />
+            HP/Tablet: <b>Swipe layar</b> atau gunakan <b>D-Pad</b>
+          </p>
+        </div>
+
+        <!-- 2. OVERLAY PAUSE -->
+        <div id="pauseOverlay" class="game-overlay hidden-overlay text-center">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-3"
+               style="background: var(--btn-bg); color: var(--accent);">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+          </div>
+          <h2 class="font-display retro-title-scale text-2xl font-extrabold mb-1">DIJEDA</h2>
+          <p class="text-xs sm:text-sm mb-5" style="color: var(--text-muted);">
+            Tekan <b>Spasi</b> atau tombol di bawah untuk melanjutkan
+          </p>
+          <div class="flex flex-col gap-2.5 w-full max-w-[210px]">
+            <button type="button" id="resumeGameBtn" class="primary-cta py-2.5 px-5 rounded-xl text-sm">
+              ▶ Lanjutkan
+            </button>
+            <button type="button" id="restartFromPauseBtn" class="ui-btn py-2.5 px-5 rounded-xl text-sm font-semibold">
+              ↻ Ulangi Game
+            </button>
+            <button type="button" id="menuFromPauseBtn" class="ui-btn py-2 px-5 rounded-xl text-xs font-semibold">
+              Menu Utama
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. OVERLAY GAME OVER -->
+        <div id="gameOverOverlay" class="game-overlay hidden-overlay text-center">
+          <span id="newRecordBadge" class="hidden px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2 bg-amber-400/20 text-amber-400 border border-amber-400/40">
+            🎉 Rekor Baru!
+          </span>
+          <h2 class="font-display retro-title-scale text-2xl sm:text-3xl font-extrabold text-rose-500 mb-1">
+            GAME OVER
+          </h2>
+          <p id="deathReasonText" class="text-xs mb-4" style="color: var(--text-muted);">
+            Ular menabrak dinding!
+          </p>
+
+          <!-- Kartu Ringkasan Skor -->
+          <div class="grid grid-cols-2 gap-2.5 w-full max-w-[260px] mb-5">
+            <div class="glass-panel rounded-xl p-3">
+              <div class="text-[10px] uppercase font-semibold tracking-wider" style="color: var(--text-muted);">Skor Akhir</div>
+              <div id="finalScoreDisplay" class="font-display text-2xl font-extrabold mt-0.5">0</div>
+            </div>
+            <div class="glass-panel rounded-xl p-3">
+              <div class="text-[10px] uppercase font-semibold tracking-wider" style="color: var(--text-muted);">High Score</div>
+              <div id="finalHighScoreDisplay" class="font-display text-2xl font-extrabold mt-0.5" style="color: var(--accent);">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2.5 w-full max-w-[220px]">
+            <button type="button" id="playAgainBtn" class="primary-cta py-3 px-6 rounded-2xl text-sm sm:text-base">
+              ↻ MAIN LAGI
+            </button>
+            <button type="button" id="menuFromOverBtn" class="ui-btn py-2 px-5 rounded-xl text-xs font-semibold">
+              Ganti Kesulitan / Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- KONTROL D-PAD SENTUH (Tampil otomatis di layar Mobile / Tablet) -->
+    <section id="dpadSection" class="lg:hidden flex flex-col items-center pt-1 pb-1">
+      <div class="grid grid-cols-3 gap-2 w-[176px]">
+        <div></div>
+        <button type="button" data-dir="up" class="dpad-btn h-12" aria-label="Atas">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+        </button>
+        <div></div>
+
+        <button type="button" data-dir="left" class="dpad-btn h-12" aria-label="Kiri">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" data-dir="down" class="dpad-btn h-12" aria-label="Bawah">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <button type="button" data-dir="right" class="dpad-btn h-12" aria-label="Kanan">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- FOOTER KONTROL DESKTOP -->
+    <footer class="hidden lg:flex items-center justify-center gap-4 text-xs pt-0.5" style="color: var(--text-muted);">
+      <span>⬆️⬇️⬅️➡️ atau <b>WASD</b> untuk bergerak</span>
+      <span>&bull;</span>
+      <span><b>Spasi</b> untuk Pause / Resume</span>
+    </footer>
+  </div>
+
+  <!-- ===================================================================
+       LOGIKA GAME, RENDERING, PARTIKEL, & WEB AUDIO API
+       =================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         1. KONFIGURASI & PALET TEMA CANVAS
+         ------------------------------------------------------------------- */
+      const GRID_SIZE = 20; // Papan 20x20 kotak
+      const STORAGE_KEYS = {
+        HIGH_SCORE: 'snake_modern_highscore_v1',
+        THEME: 'snake_modern_theme_v1',
+        MUTED: 'snake_modern_muted_v1'
+      };
+
+      // Pengaturan tingkat kesulitan (interval dalam ms; lebih kecil = lebih cepat)
+      const DIFFICULTY_CONFIG = {
+        easy:   { label: 'Santai', baseMs: 165, minMs: 85,  stepReduction: 2.2 },
+        normal: { label: 'Normal', baseMs: 125, minMs: 62,  stepReduction: 2.6 },
+        fast:   { label: 'Cepat',  baseMs: 92,  minMs: 48,  stepReduction: 2.8 }
+      };
+
+      // Durasi fitur dalam milidetik
+      const TIMINGS = {
+        BONUS_DURATION: 6500,   // Makanan bonus emas bertahan 6.5 detik
+        SLOWMO_DURATION: 5000,  // Slow Motion 5 detik
+        SHIELD_DURATION: 8000,  // Shield / Tembus Dinding 8 detik
+        POWERUP_LIFETIME: 9500  // Power-up di papan hilang jika tidak diambil dalam 9.5 detik
+      };
+
+      // Warna rendering kanvas untuk tiap tema
+      const THEME_PALETTES = {
+        neon: {
+          bg: '#070d1c',
+          grid: 'rgba(56, 189, 248, 0.065)',
+          snakeHead: '#34d399',
+          snakeBodyStart: '#10b981',
+          snakeBodyEnd: '#06b6d4',
+          snakeGlow: 'rgba(16, 185, 129, 0.65)',
+          eyeWhite: '#04131c',
+          eyePupil: '#ecfdf5',
+          food: '#f43f5e',
+          foodGlow: 'rgba(244, 63, 94, 0.85)',
+          bonus: '#fbbf24',
+          bonusGlow: 'rgba(251, 191, 36, 0.9)',
+          slowmo: '#c084fc',
+          slowmoGlow: 'rgba(192, 132, 252, 0.85)',
+          shield: '#38bdf8',
+          shieldGlow: 'rgba(56, 189, 248, 0.85)',
+          pixelStyle: false
+        },
+        retro: {
+          bg: '#0d1c0d',
+          grid: 'rgba(74, 222, 128, 0.12)',
+          snakeHead: '#86efac',
+          snakeBodyStart: '#4ade80',
+          snakeBodyEnd: '#22c55e',
+          snakeGlow: 'rgba(74, 222, 128, 0.45)',
+          eyeWhite: '#052e16',
+          eyePupil: '#dcfce7',
+          food: '#f87171',
+          foodGlow: 'rgba(248, 113, 113, 0.55)',
+          bonus: '#facc15',
+          bonusGlow: 'rgba(250, 204, 21, 0.7)',
+          slowmo: '#d8b4fe',
+          slowmoGlow: 'rgba(216, 180, 254, 0.6)',
+          shield: '#7dd3fc',
+          shieldGlow: 'rgba(125, 211, 252, 0.6)',
+          pixelStyle: true
+        },
+        light: {
+          bg: '#ffffff',
+          grid: 'rgba(15, 23, 42, 0.055)',
+          snakeHead: '#047857',
+          snakeBodyStart: '#10b981',
+          snakeBodyEnd: '#0d9488',
+          snakeGlow: 'rgba(16, 185, 129, 0.28)',
+          eyeWhite: '#ffffff',
+          eyePupil: '#0f172a',
+          food: '#ef4444',
+          foodGlow: 'rgba(239, 68, 68, 0.35)',
+          bonus: '#f59e0b',
+          bonusGlow: 'rgba(245, 158, 11, 0.45)',
+          slowmo: '#9333ea',
+          slowmoGlow: 'rgba(147, 51, 234, 0.35)',
+          shield: '#0284c7',
+          shieldGlow: 'rgba(2, 132, 199, 0.35)',
+          pixelStyle: false
+        }
+      };
+
+      /* -------------------------------------------------------------------
+         2. AUDIO ENGINE (WEB AUDIO API — TANPA FILE EKSTERNAL)
+         ------------------------------------------------------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        // Inisialisasi AudioContext secara aman setelah interaksi pengguna
+        init() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          } catch (e) {
+            this.ctx = null;
+          }
+        }
+
+        setMuted(isMuted) {
+          this.muted = Boolean(isMuted);
+        }
+
+        // Helper pembuat nada dasar
+        _playTone(freq, duration, type = 'sine', volume = 0.12, delay = 0, slideTo = null) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (e) {
+            // Abaikan error audio jika browser membatasi autoplay
+          }
+        }
+
+        playEat() {
+          this._playTone(520, 0.09, 'triangle', 0.14, 0, 780);
+          this._playTone(780, 0.08, 'sine', 0.10, 0.055, 980);
+        }
+
+        playBonus() {
+          this._playTone(659.25, 0.11, 'triangle', 0.14, 0);
+          this._playTone(880.0,  0.11, 'triangle', 0.14, 0.07);
+          this._playTone(1318.5, 0.22, 'sine',     0.15, 0.14);
+        }
+
+        playPowerUp(type) {
+          if (type === 'slowmo') {
+            this._playTone(660, 0.28, 'sine', 0.14, 0, 330);
+            this._playTone(440, 0.25, 'triangle', 0.1, 0.1, 260);
+          } else {
+            this._playTone(380, 0.14, 'square', 0.07, 0, 760);
+            this._playTone(570, 0.2,  'triangle', 0.13, 0.08, 1140);
+          }
+        }
+
+        playWrap() {
+          this._playTone(420, 0.12, 'sine', 0.08, 0, 620);
+        }
+
+        playGameOver() {
+          this._playTone(340, 0.18, 'sawtooth', 0.09, 0, 220);
+          this._playTone(240, 0.22, 'sawtooth', 0.09, 0.15, 140);
+          this._playTone(150, 0.38, 'triangle', 0.12, 0.32, 75);
+        }
+
+        playClick() {
+          this._playTone(600, 0.05, 'sine', 0.07, 0, 700);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         3. ELEMEN DOM & STATE APLIKASI
+         ------------------------------------------------------------------- */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const boardWrapper = document.getElementById('boardWrapper');
+
+      // Overlays
+      const startOverlay = document.getElementById('startOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+      // HUD Elements
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const highScoreDisplay = document.getElementById('highScoreDisplay');
+      const speedDisplay = document.getElementById('speedDisplay');
+      const diffBadge = document.getElementById('diffBadge');
+      const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+      const finalHighScoreDisplay = document.getElementById('finalHighScoreDisplay');
+      const newRecordBadge = document.getElementById('newRecordBadge');
+      const deathReasonText = document.getElementById('deathReasonText');
+
+      // Timer Bars
+      const idleHintBar = document.getElementById('idleHintBar');
+      const bonusTimerRow = document.getElementById('bonusTimerRow');
+      const bonusTimerBar = document.getElementById('bonusTimerBar');
+      const bonusTimerText = document.getElementById('bonusTimerText');
+      const slowmoTimerRow = document.getElementById('slowmoTimerRow');
+      const slowmoTimerBar = document.getElementById('slowmoTimerBar');
+      const slowmoTimerText = document.getElementById('slowmoTimerText');
+      const shieldTimerRow = document.getElementById('shieldTimerRow');
+      const shieldTimerBar = document.getElementById('shieldTimerBar');
+      const shieldTimerText = document.getElementById('shieldTimerText');
+
+      // Buttons
+      const themeButtons = document.querySelectorAll('[data-theme-btn]');
+      const diffButtons = document.querySelectorAll('[data-diff]');
+      const dpadButtons = document.querySelectorAll('[data-dir]');
+      const muteBtn = document.getElementById('muteBtn');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+
+      const sound = new SoundEngine();
+
+      // State Utama Game
+      const state = {
+        status: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+        theme: 'neon',
+        difficulty: 'normal',
+        score: 0,
+        highScore: 0,
+        foodsEaten: 0,
+
+        // Data ular (grid coordinates) + snapshot posisi sebelumnya untuk interpolasi mulus
+        snake: [],
+        prevSnake: [],
+        dir: { x: 1, y: 0 },
+        inputQueue: [],
+
+        // Entitas makanan & power-up
+        food: null,
+        bonusFood: null, // { x, y, remaining, duration }
+        powerUp: null,   // { x, y, type: 'slowmo'|'shield', remaining, duration }
+
+        // Efek aktif
+        slowmoRemaining: 0,
+        shieldRemaining: 0,
+
+        // Partikel & teks melayang (+10, +50, dll.)
+        particles: [],
+        floatingTexts: [],
+
+        // Timing loop
+        lastTimestamp: 0,
+        moveAccumulator: 0,
+        currentStepMs: 125,
+        animTime: 0,
+
+        // Canvas dimensions
+        cellSize: 20,
+        canvasSize: 400
+      };
+
+      /* -------------------------------------------------------------------
+         4. STORAGE HELPERS (AMAN DARI ERROR PRIVATE MODE)
+         ------------------------------------------------------------------- */
+      function loadStorage(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch (e) {
+          // Abaikan jika localStorage tidak tersedia
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         5. PENGATURAN TEMA, KESULITAN, AUDIO, & UKURAN KANVAS RESPONSIF
+         ------------------------------------------------------------------- */
+      function applyTheme(themeName) {
+        if (!THEME_PALETTES[themeName]) themeName = 'neon';
+        state.theme = themeName;
+        document.documentElement.setAttribute('data-theme', themeName);
+        saveStorage(STORAGE_KEYS.THEME, themeName);
+
+        themeButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-theme-btn') === themeName;
+          btn.classList.toggle('active-pill', active);
+          if (!active) {
+            btn.style.background = 'transparent';
+          } else {
+            btn.style.background = '';
+          }
+        });
+      }
+
+      function setDifficulty(diffKey) {
+        if (!DIFFICULTY_CONFIG[diffKey]) diffKey = 'normal';
+        state.difficulty = diffKey;
+        diffBadge.textContent = DIFFICULTY_CONFIG[diffKey].label;
+
+        diffButtons.forEach((btn) => {
+          btn.classList.toggle('active-pill', btn.getAttribute('data-diff') === diffKey);
+        });
+      }
+
+      function updateMuteUI() {
+        iconSoundOn.classList.toggle('hidden', sound.muted);
+        iconSoundOff.classList.toggle('hidden', !sound.muted);
+      }
+
+      function updatePauseUI() {
+        const isPaused = state.status === 'paused';
+        iconPause.classList.toggle('hidden', isPaused);
+        iconPlay.classList.toggle('hidden', !isPaused);
+      }
+
+      // Sesuaikan ukuran kanvas secara responsif agar tidak terpotong di laptop maupun HP
+      function resizeCanvas() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const isMobileOrTablet = vw < 1024;
+
+        // Sisakan ruang vertikal untuk header, HUD, timer bar, dan D-Pad (pada mobile/tablet)
+        const reservedHeight = isMobileOrTablet ? 335 : 220;
+        const maxAvailableHeight = Math.max(220, vh - reservedHeight);
+        const maxAvailableWidth = Math.min(vw - 24, 460);
+
+        const targetSize = Math.floor(Math.min(maxAvailableWidth, maxAvailableHeight));
+        boardWrapper.style.width = targetSize + 'px';
+        boardWrapper.style.height = targetSize + 'px';
+
+        // Gunakan devicePixelRatio agar tajam di layar Retina / HiDPI
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(targetSize * dpr);
+        canvas.height = Math.floor(targetSize * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.canvasSize = targetSize;
+        state.cellSize = targetSize / GRID_SIZE;
+      }
+
+      /* -------------------------------------------------------------------
+         6. LOGIKA INISIALISASI & SPAWN ENTITAS
+         ------------------------------------------------------------------- */
+      function getOccupiedSet() {
+        const occupied = new Set();
+        for (const seg of state.snake) {
+          occupied.add(`${seg.x},${seg.y}`);
+        }
+        if (state.food) occupied.add(`${state.food.x},${state.food.y}`);
+        if (state.bonusFood) occupied.add(`${state.bonusFood.x},${state.bonusFood.y}`);
+        if (state.powerUp) occupied.add(`${state.powerUp.x},${state.powerUp.y}`);
+        return occupied;
+      }
+
+      function getRandomFreeCell() {
+        const occupied = getOccupiedSet();
+        const freeCells = [];
+        for (let x = 0; x < GRID_SIZE; x++) {
+          for (let y = 0; y < GRID_SIZE; y++) {
+            if (!occupied.has(`${x},${y}`)) {
+              freeCells.push({ x, y });
+            }
+          }
+        }
+        if (freeCells.length === 0) return null;
+        return freeCells[Math.floor(Math.random() * freeCells.length)];
+      }
+
+      function spawnRegularFood() {
+        state.food = getRandomFreeCell();
+      }
+
+      function maybeSpawnBonusFood() {
+        if (state.bonusFood) return;
+        // Muncul tiap kelipatan 5 buah biasa atau peluang 20% setelah makan minimal 3 buah
+        if (state.foodsEaten > 0 && (state.foodsEaten % 5 === 0 || (state.foodsEaten > 3 && Math.random() < 0.16))) {
+          const cell = getRandomFreeCell();
+          if (cell) {
+            state.bonusFood = {
+              x: cell.x,
+              y: cell.y,
+              remaining: TIMINGS.BONUS_DURATION,
+              duration: TIMINGS.BONUS_DURATION
+            };
+          }
+        }
+      }
+
+      function maybeSpawnPowerUp() {
+        if (state.powerUp) return;
+        // Peluang muncul sesekali setelah makan buah
+        if (state.foodsEaten >= 2 && Math.random() < 0.22) {
+          const cell = getRandomFreeCell();
+          if (cell) {
+            const type = Math.random() < 0.5 ? 'slowmo' : 'shield';
+            state.powerUp = {
+              x: cell.x,
+              y: cell.y,
+              type: type,
+              remaining: TIMINGS.POWERUP_LIFETIME,
+              duration: TIMINGS.POWERUP_LIFETIME
+            };
+          }
+        }
+      }
+
+      // Hitung kecepatan langkah berdasarkan kesulitan, skor, dan status Slow Motion
+      function recalculateSpeed() {
+        const cfg = DIFFICULTY_CONFIG[state.difficulty];
+        // Kecepatan meningkat bertahap setiap kelipatan 20 poin
+        const speedSteps = Math.floor(state.score / 20);
+        let stepMs = Math.max(cfg.minMs, cfg.baseMs - speedSteps * cfg.stepReduction);
+
+        // Jika Slow Motion aktif, perlambat kecepatan sebesar 48%
+        if (state.slowmoRemaining > 0) {
+          stepMs *= 1.55;
+        }
+
+        state.currentStepMs = stepMs;
+
+        // Tampilkan rasio kecepatan relatif terhadap kecepatan dasar kesulitan
+        const multiplier = cfg.baseMs / stepMs;
+        speedDisplay.textContent = multiplier.toFixed(1) + 'x';
+      }
+
+      function resetGame() {
+        const startX = Math.floor(GRID_SIZE / 2);
+        const startY = Math.floor(GRID_SIZE / 2);
+
+        state.snake = [
+          { x: startX,     y: startY },
+          { x: startX - 1, y: startY },
+          { x: startX - 2, y: startY },
+          { x: startX - 3, y: startY }
+        ];
+        state.prevSnake = state.snake.map((s) => ({ ...s }));
+        state.dir = { x: 1, y: 0 };
+        state.inputQueue = [];
+
+        state.score = 0;
+        state.foodsEaten = 0;
+        state.food = null;
+        state.bonusFood = null;
+        state.powerUp = null;
+        state.slowmoRemaining = 0;
+        state.shieldRemaining = 0;
+        state.particles = [];
+        state.floatingTexts = [];
+        state.moveAccumulator = 0;
+
+        spawnRegularFood();
+        recalculateSpeed();
+        updateHUD();
+        updateTimersUI();
+        updateBoardEffects();
+      }
+
+      /* -------------------------------------------------------------------
+         7. EFEK PARTIKEL & TEKS SKOR MELAYANG
+         ------------------------------------------------------------------- */
+      function spawnParticles(gridX, gridY, color, count = 16) {
+        const cx = (gridX + 0.5) * state.cellSize;
+        const cy = (gridY + 0.5) * state.cellSize;
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const speed = 45 + Math.random() * 115;
+          state.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 2.2 + Math.random() * 3.4,
+            color: color,
+            life: 1,
+            decay: 1.6 + Math.random() * 1.2
+          });
+        }
+      }
+
+      function spawnFloatingText(gridX, gridY, text, color) {
+        state.floatingTexts.push({
+          x: (gridX + 0.5) * state.cellSize,
+          y: (gridY + 0.3) * state.cellSize,
+          text: text,
+          color: color,
+          life: 1
+        });
+      }
+
+      function updateEffects(dtSec) {
+        // Update partikel
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dtSec;
+          p.y += p.vy * dtSec;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= p.decay * dtSec;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        // Update teks melayang
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y -= 38 * dtSec;
+          ft.life -= 1.35 * dtSec;
+          if (ft.life <= 0) {
+            state.floatingTexts.splice(i, 1);
+          }
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         8. KONTROL STATUS GAME (START, PAUSE, RESUME, GAME OVER)
+         ------------------------------------------------------------------- */
+      function showOnlyOverlay(overlayEl) {
+        [startOverlay, pauseOverlay, gameOverOverlay].forEach((el) => {
+          el.classList.toggle('hidden-overlay', el !== overlayEl);
+        });
+      }
+
+      function startGame() {
+        sound.init();
+        sound.playClick();
+        resetGame();
+        state.status = 'playing';
+        showOnlyOverlay(null);
+        updatePauseUI();
+      }
+
+      function togglePause() {
+        if (state.status === 'playing') {
+          state.status = 'paused';
+          sound.playClick();
+          showOnlyOverlay(pauseOverlay);
+          updatePauseUI();
+        } else if (state.status === 'paused') {
+          state.status = 'playing';
+          state.lastTimestamp = performance.now();
+          sound.playClick();
+          showOnlyOverlay(null);
+          updatePauseUI();
+        }
+      }
+
+      function returnToMenu() {
+        sound.playClick();
+        state.status = 'menu';
+        resetGame();
+        showOnlyOverlay(startOverlay);
+        updatePauseUI();
+      }
+
+      function triggerGameOver(reason) {
+        state.status = 'gameover';
+        sound.playGameOver();
+
+        // Cek dan simpan High Score
+        let isNewRecord = false;
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          saveStorage(STORAGE_KEYS.HIGH_SCORE, state.highScore);
+          isNewRecord = true;
+        }
+
+        updateHUD();
+        finalScoreDisplay.textContent = state.score;
+        finalHighScoreDisplay.textContent = state.highScore;
+        deathReasonText.textContent = reason;
+        newRecordBadge.classList.toggle('hidden', !isNewRecord);
+
+        // Ledakan partikel di kepala ular saat mati
+        const head = state.snake[0];
+        if (head) {
+          spawnParticles(head.x, head.y, '#f43f5e', 24);
+        }
+
+        showOnlyOverlay(gameOverOverlay);
+        updatePauseUI();
+      }
+
+      /* -------------------------------------------------------------------
+         9. UPDATE HUD & TIMER BARS
+         ------------------------------------------------------------------- */
+      function updateHUD() {
+        scoreDisplay.textContent = state.score;
+        highScoreDisplay.textContent = state.highScore;
+      }
+
+      function updateBoardEffects() {
+        boardWrapper.classList.toggle('shield-active', state.shieldRemaining > 0);
+        boardWrapper.classList.toggle('slowmo-active', state.slowmoRemaining > 0);
+      }
+
+      function updateTimersUI() {
+        let anyActive = false;
+
+        // Timer Makanan Bonus Emas
+        if (state.bonusFood && state.bonusFood.remaining > 0) {
+          anyActive = true;
+          bonusTimerRow.classList.remove('hidden');
+          bonusTimerRow.classList.add('flex');
+          const pct = Math.max(0, (state.bonusFood.remaining / state.bonusFood.duration) * 100);
+          bonusTimerBar.style.width = pct + '%';
+          bonusTimerText.textContent = (state.bonusFood.remaining / 1000).toFixed(1) + 's';
+        } else {
+          bonusTimerRow.classList.add('hidden');
+          bonusTimerRow.classList.remove('flex');
+        }
+
+        // Timer Slow Motion
+        if (state.slowmoRemaining > 0) {
+          anyActive = true;
+          slowmoTimerRow.classList.remove('hidden');
+          slowmoTimerRow.classList.add('flex');
+          const pct = Math.max(0, (state.slowmoRemaining / TIMINGS.SLOWMO_DURATION) * 100);
+          slowmoTimerBar.style.width = pct + '%';
+          slowmoTimerText.textContent = (state.slowmoRemaining / 1000).toFixed(1) + 's';
+        } else {
+          slowmoTimerRow.classList.add('hidden');
+          slowmoTimerRow.classList.remove('flex');
+        }
+
+        // Timer Shield / Tembus Dinding
+        if (state.shieldRemaining > 0) {
+          anyActive = true;
+          shieldTimerRow.classList.remove('hidden');
+          shieldTimerRow.classList.add('flex');
+          const pct = Math.max(0, (state.shieldRemaining / TIMINGS.SHIELD_DURATION) * 100);
+          shieldTimerBar.style.width = pct + '%';
+          shieldTimerText.textContent = (state.shieldRemaining / 1000).toFixed(1) + 's';
+        } else {
+          shieldTimerRow.classList.add('hidden');
+          shieldTimerRow.classList.remove('flex');
+        }
+
+        idleHintBar.classList.toggle('hidden', anyActive);
+      }
+
+      /* -------------------------------------------------------------------
+         10. LOGIKA LANGKAH ULAR (DISCRETE TICK)
+         ------------------------------------------------------------------- */
+      function queueDirection(dx, dy) {
+        if (state.status !== 'playing') return;
+
+        // Bandingkan terhadap arah terakhir di antrean (atau arah saat ini)
+        const lastDir = state.inputQueue.length > 0
+          ? state.inputQueue[state.inputQueue.length - 1]
+          : state.dir;
+
+        // Cegah berbalik arah 180 derajat atau arah duplikat
+        if ((dx === -lastDir.x && dy === -lastDir.y) || (dx === lastDir.x && dy === lastDir.y)) {
+          return;
+        }
+
+        if (state.inputQueue.length < 2) {
+          state.inputQueue.push({ x: dx, y: dy });
+        }
+      }
+
+      function stepSnake() {
+        const palette = THEME_PALETTES[state.theme];
+
+        // Simpan posisi sebelumnya untuk interpolasi mulus
+        state.prevSnake = state.snake.map((seg) => ({ ...seg }));
+
+        // Ambil arah berikutnya dari antrean input
+        if (state.inputQueue.length > 0) {
+          state.dir = state.inputQueue.shift();
+        }
+
+        const head = state.snake[0];
+        let nextX = head.x + state.dir.x;
+        let nextY = head.y + state.dir.y;
+
+        // Cek tabrakan dinding (atau tembus dinding jika Shield aktif)
+        const hitWall = nextX < 0 || nextX >= GRID_SIZE || nextY < 0 || nextY >= GRID_SIZE;
+        if (hitWall) {
+          if (state.shieldRemaining > 0) {
+            // Tembus dinding (wrap-around ke sisi berlawanan)
+            nextX = (nextX + GRID_SIZE) % GRID_SIZE;
+            nextY = (nextY + GRID_SIZE) % GRID_SIZE;
+            sound.playWrap();
+            spawnParticles(nextX, nextY, palette.shield, 10);
+          } else {
+            triggerGameOver('Ular menabrak dinding arena!');
+            return;
+          }
+        }
+
+        // Tentukan apakah ular akan memakan buah pada langkah ini
+        const eatingRegular = state.food && nextX === state.food.x && nextY === state.food.y;
+        const eatingBonus = state.bonusFood && nextX === state.bonusFood.x && nextY === state.bonusFood.y;
+        const willGrow = eatingRegular || eatingBonus;
+
+        // Cek tabrakan dengan tubuh sendiri (abaikan ujung ekor jika tidak sedang tumbuh)
+        const checkLength = willGrow ? state.snake.length : state.snake.length - 1;
+        for (let i = 0; i < checkLength; i++) {
+          if (state.snake[i].x === nextX && state.snake[i].y === nextY) {
+            triggerGameOver('Ular menabrak tubuhnya sendiri!');
+            return;
+          }
+        }
+
+        // Gerakkan ular
+        state.snake.unshift({ x: nextX, y: nextY });
+        if (!willGrow) {
+          state.snake.pop();
+        } else {
+          // Pastikan panjang prevSnake selaras untuk interpolasi ekor yang baru tumbuh
+          state.prevSnake.push({ ...state.prevSnake[state.prevSnake.length - 1] });
+        }
+
+        // Tangani makan buah biasa (+10)
+        if (eatingRegular) {
+          state.score += 10;
+          state.foodsEaten += 1;
+          sound.playEat();
+          spawnParticles(nextX, nextY, palette.food, 18);
+          spawnFloatingText(nextX, nextY, '+10', palette.food);
+          spawnRegularFood();
+          maybeSpawnBonusFood();
+          maybeSpawnPowerUp();
+          recalculateSpeed();
+          updateHUD();
+        }
+
+        // Tangani makan bonus emas (+50)
+        if (eatingBonus) {
+          state.score += 50;
+          sound.playBonus();
+          spawnParticles(nextX, nextY, palette.bonus, 28);
+          spawnFloatingText(nextX, nextY, '+50 🌟', palette.bonus);
+          state.bonusFood = null;
+          recalculateSpeed();
+          updateHUD();
+        }
+
+        // Tangani pengambilan power-up
+        if (state.powerUp && nextX === state.powerUp.x && nextY === state.powerUp.y) {
+          const pType = state.powerUp.type;
+          if (pType === 'slowmo') {
+            state.slowmoRemaining = TIMINGS.SLOWMO_DURATION;
+            spawnParticles(nextX, nextY, palette.slowmo, 22);
+            spawnFloatingText(nextX, nextY, 'SLOW MO!', palette.slowmo);
+          } else {
+            state.shieldRemaining = TIMINGS.SHIELD_DURATION;
+            spawnParticles(nextX, nextY, palette.shield, 22);
+            spawnFloatingText(nextX, nextY, 'SHIELD!', palette.shield);
+          }
+          sound.playPowerUp(pType);
+          state.powerUp = null;
+          recalculateSpeed();
+          updateBoardEffects();
+          updateTimersUI();
+        }
+
+        // Update high score secara live saat bermain
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          saveStorage(STORAGE_KEYS.HIGH_SCORE, state.highScore);
+          updateHUD();
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         11. RENDERING CANVAS (SMOOTH INTERPOLATION + MATA ULAR + GLOW)
+         ------------------------------------------------------------------- */
+      function drawRoundedRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      // Interpolasi posisi grid dengan penanganan khusus saat ular menembus dinding (wrap)
+      function getInterpolatedPos(curr, prev, t) {
+        if (!prev) return { x: curr.x, y: curr.y };
+        const dx = curr.x - prev.x;
+        const dy = curr.y - prev.y;
+
+        // Jika berpindah melintasi batas papan (shield wrap), langsung snap agar tidak memanjang menyeberangi layar
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          return { x: curr.x, y: curr.y };
+        }
+        return {
+          x: prev.x + dx * t,
+          y: prev.y + dy * t
+        };
+      }
+
+      function render() {
+        const palette = THEME_PALETTES[state.theme];
+        const size = state.canvasSize;
+        const cell = state.cellSize;
+
+        // 1. Bersihkan latar papan
+        ctx.fillStyle = palette.bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // 2. Gambar grid halus
+        ctx.strokeStyle = palette.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 1; i < GRID_SIZE; i++) {
+          const pos = Math.round(i * cell) + 0.5;
+          ctx.moveTo(pos, 0);
+          ctx.lineTo(pos, size);
+          ctx.moveTo(0, pos);
+          ctx.lineTo(size, pos);
+        }
+        ctx.stroke();
+
+        // Hitung progress interpolasi (0..1)
+        const interp = state.status === 'playing'
+          ? Math.min(1, state.moveAccumulator / state.currentStepMs)
+          : 1;
+
+        const pulse = Math.sin(state.animTime * 6) * 0.5 + 0.5;
+
+        // 3. Gambar Makanan Biasa (+10)
+        if (state.food) {
+          const fx = (state.food.x + 0.5) * cell;
+          const fy = (state.food.y + 0.5) * cell;
+          const r = cell * (0.34 + pulse * 0.05);
+
+          ctx.save();
+          ctx.shadowColor = palette.foodGlow;
+          ctx.shadowBlur = palette.pixelStyle ? 8 : 16;
+          ctx.fillStyle = palette.food;
+
+          if (palette.pixelStyle) {
+            const s = cell * 0.68;
+            ctx.fillRect(fx - s / 2, fy - s / 2, s, s);
+          } else {
+            ctx.beginPath();
+            ctx.arc(fx, fy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kilauan kecil pada buah
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath();
+            ctx.arc(fx - r * 0.3, fy - r * 0.3, r * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 4. Gambar Makanan Bonus Emas (+50) dengan cincin timer
+        if (state.bonusFood) {
+          const bx = (state.bonusFood.x + 0.5) * cell;
+          const by = (state.bonusFood.y + 0.5) * cell;
+          const ratio = Math.max(0, state.bonusFood.remaining / state.bonusFood.duration);
+          const r = cell * (0.38 + pulse * 0.06);
+
+          ctx.save();
+          // Cincin sisa waktu di sekeliling bonus emas
+          ctx.strokeStyle = palette.bonus;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(bx, by, cell * 0.48, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.stroke();
+
+          // Inti bintang/permata emas
+          ctx.shadowColor = palette.bonusGlow;
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = palette.bonus;
+          ctx.translate(bx, by);
+          ctx.rotate(state.animTime * 2.2);
+          drawRoundedRect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44, palette.pixelStyle ? 2 : 5);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 5. Gambar Power-Up (Slow Motion / Shield)
+        if (state.powerUp) {
+          const px = (state.powerUp.x + 0.5) * cell;
+          const py = (state.powerUp.y + 0.5) * cell;
+          const isSlow = state.powerUp.type === 'slowmo';
+          const color = isSlow ? palette.slowmo : palette.shield;
+          const glow = isSlow ? palette.slowmoGlow : palette.shieldGlow;
+          const ratio = Math.max(0, state.powerUp.remaining / state.powerUp.duration);
+
+          ctx.save();
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = 16;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, cell * (0.42 + pulse * 0.04), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.22;
+          ctx.beginPath();
+          ctx.arc(px, py, cell * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = 1;
+          ctx.shadowBlur = 0;
+          ctx.font = `${Math.floor(cell * 0.56)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isSlow ? '⏱️' : '🛡️', px, py + 1);
+          ctx.restore();
+        }
+
+        // 6. Gambar Tubuh & Kepala Ular (halus + mata mengikuti arah gerak)
+        if (state.snake.length > 0) {
+          const len = state.snake.length;
+
+          // Gambar dari ekor ke kepala agar kepala selalu di lapisan paling atas
+          for (let i = len - 1; i >= 0; i--) {
+            const curr = state.snake[i];
+            const prev = state.prevSnake[i] || curr;
+            const pos = getInterpolatedPos(curr, prev, interp);
+
+            const isHead = i === 0;
+            const progressRatio = len > 1 ? i / (len - 1) : 0;
+
+            // Ukuran sedikit mengecil ke arah ekor agar lebih organik
+            const scale = isHead ? 0.92 : Math.max(0.68, 0.88 - progressRatio * 0.2);
+            const segSize = cell * scale;
+            const offset = (cell - segSize) / 2;
+            const drawX = pos.x * cell + offset;
+            const drawY = pos.y * cell + offset;
+
+            ctx.save();
+            // Efek glow halus pada ular (atau biru bercahaya saat Shield aktif)
+            ctx.shadowColor = state.shieldRemaining > 0 ? palette.shieldGlow : palette.snakeGlow;
+            ctx.shadowBlur = isHead ? (palette.pixelStyle ? 10 : 18) : (palette.pixelStyle ? 4 : 10);
+
+            if (isHead) {
+              ctx.fillStyle = state.shieldRemaining > 0 ? palette.shield : palette.snakeHead;
+            } else {
+              // Gradasi warna halus dari kepala ke ekor
+              ctx.fillStyle = i % 2 === 0 ? palette.snakeBodyStart : palette.snakeBodyEnd;
+              if (state.shieldRemaining > 0 && i % 2 === 1) {
+                ctx.fillStyle = palette.shield;
+              }
+            }
+
+            const radius = palette.pixelStyle ? 3 : segSize * 0.34;
+            drawRoundedRect(drawX, drawY, segSize, segSize, radius);
+            ctx.fill();
+            ctx.restore();
+
+            // Gambar Mata pada Kepala Ular yang mengarah ke arah gerak
+            if (isHead) {
+              drawSnakeEyes(drawX, drawY, segSize, state.dir, palette);
+            }
+          }
+        }
+
+        // 7. Gambar Partikel
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 8. Gambar Teks Melayang (+10, +50, Power-Up)
+        for (const ft of state.floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = `700 ${Math.max(11, Math.floor(cell * 0.62))}px "Space Grotesk", sans-serif`;
+          ctx.fillStyle = ft.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0,0,0,0.6)';
+          ctx.shadowBlur = 4;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      // Fungsi menggambar sepasang mata pada kepala ular menghadap ke arah gerak
+      function drawSnakeEyes(x, y, size, dir, palette) {
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        const eyeRadius = Math.max(2.2, size * 0.145);
+        const pupilRadius = Math.max(1.1, eyeRadius * 0.52);
+
+        // Jarak mata ke depan (searah gerak) dan ke samping (tegak lurus arah gerak)
+        const forward = size * 0.18;
+        const side = size * 0.21;
+
+        const leftEye = {
+          x: cx + dir.x * forward - dir.y * side,
+          y: cy + dir.y * forward + dir.x * side
+        };
+        const rightEye = {
+          x: cx + dir.x * forward + dir.y * side,
+          y: cy + dir.y * forward - dir.x * side
+        };
+
+        const pupilShift = eyeRadius * 0.32;
+
+        [leftEye, rightEye].forEach((eye) => {
+          ctx.fillStyle = palette.eyeWhite;
+          ctx.beginPath();
+          ctx.arc(eye.x, eye.y, eyeRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = palette.eyePupil;
+          ctx.beginPath();
+          ctx.arc(
+            eye.x + dir.x * pupilShift,
+            eye.y + dir.y * pupilShift,
+            pupilRadius,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         12. MAIN GAME LOOP (REQUEST ANIMATION FRAME)
+         ------------------------------------------------------------------- */
+      function gameLoop(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const rawDt = timestamp - state.lastTimestamp;
+        state.lastTimestamp = timestamp;
+
+        // Batasi delta time agar tab yang sempat idle tidak melompat jauh
+        const dtMs = Math.min(rawDt, 100);
+        const dtSec = dtMs / 1000;
+        state.animTime += dtSec;
+
+        // Update partikel & teks melayang tetap berjalan mulus meski baru game over
+        updateEffects(dtSec);
+
+        if (state.status === 'playing') {
+          let timersChanged = false;
+
+          // Update timer makanan bonus emas
+          if (state.bonusFood) {
+            state.bonusFood.remaining -= dtMs;
+            timersChanged = true;
+            if (state.bonusFood.remaining <= 0) {
+              state.bonusFood = null;
+            }
+          }
+
+          // Update masa aktif item power-up di papan
+          if (state.powerUp) {
+            state.powerUp.remaining -= dtMs;
+            if (state.powerUp.remaining <= 0) {
+              state.powerUp = null;
+            }
+          }
+
+          // Update durasi efek Slow Motion
+          if (state.slowmoRemaining > 0) {
+            state.slowmoRemaining = Math.max(0, state.slowmoRemaining - dtMs);
+            timersChanged = true;
+            if (state.slowmoRemaining === 0) {
+              recalculateSpeed();
+              updateBoardEffects();
+            }
+          }
+
+          // Update durasi efek Shield / Tembus Dinding
+          if (state.shieldRemaining > 0) {
+            state.shieldRemaining = Math.max(0, state.shieldRemaining - dtMs);
+            timersChanged = true;
+            if (state.shieldRemaining === 0) {
+              updateBoardEffects();
+            }
+          }
+
+          if (timersChanged) {
+            updateTimersUI();
+          }
+
+          // Akumulasi waktu untuk langkah ular
+          state.moveAccumulator += dtMs;
+          while (state.moveAccumulator >= state.currentStepMs && state.status === 'playing') {
+            state.moveAccumulator -= state.currentStepMs;
+            stepSnake();
+          }
+        }
+
+        render();
+        window.requestAnimationFrame(gameLoop);
+      }
+
+      /* -------------------------------------------------------------------
+         13. EVENT LISTENERS (KEYBOARD, D-PAD, SWIPE, & TOMBOL UI)
+         ------------------------------------------------------------------- */
+      // Keyboard: Arrow Keys, WASD, Spasi (Pause/Resume), Enter (Mulai)
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+          e.preventDefault();
+        }
+
+        if (key === ' ') {
+          if (state.status === 'playing' || state.status === 'paused') {
+            togglePause();
+          }
+          return;
+        }
+
+        if (key === 'enter') {
+          if (state.status === 'menu' || state.status === 'gameover') {
+            startGame();
+          } else if (state.status === 'paused') {
+            togglePause();
+          }
+          return;
+        }
+
+        if (key === 'arrowup' || key === 'w')    queueDirection(0, -1);
+        if (key === 'arrowdown' || key === 's')  queueDirection(0, 1);
+        if (key === 'arrowleft' || key === 'a')  queueDirection(-1, 0);
+        if (key === 'arrowright' || key === 'd') queueDirection(1, 0);
+      });
+
+      // D-Pad Sentuh (mendukung pointerdown agar respons sangat cepat tanpa delay 300ms)
+      const dirMap = {
+        up:    [0, -1],
+        down:  [0, 1],
+        left:  [-1, 0],
+        right: [1, 0]
+      };
+
+      dpadButtons.forEach((btn) => {
+        const handleDir = (e) => {
+          e.preventDefault();
+          const dirKey = btn.getAttribute('data-dir');
+          const vec = dirMap[dirKey];
+          if (vec) queueDirection(vec[0], vec[1]);
+        };
+        btn.addEventListener('pointerdown', handleDir);
+      });
+
+      // Dukungan Swipe Layar pada area papan permainan
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const SWIPE_THRESHOLD = 24;
+
+      boardWrapper.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      boardWrapper.addEventListener('touchmove', (e) => {
+        if (state.status !== 'playing' || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - touchStartX;
+        const dy = e.touches[0].clientY - touchStartY;
+
+        if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) return;
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+          queueDirection(dx > 0 ? 1 : -1, 0);
+        } else {
+          queueDirection(0, dy > 0 ? 1 : -1);
+        }
+
+        // Reset titik awal agar bisa swipe beruntun tanpa mengangkat jari
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      // Tombol Ganti Tema Cepat
+      themeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sound.playClick();
+          applyTheme(btn.getAttribute('data-theme-btn'));
+        });
+      });
+
+      // Tombol Pilih Tingkat Kesulitan
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sound.playClick();
+          setDifficulty(btn.getAttribute('data-diff'));
+        });
+      });
+
+      // Tombol Mute / Unmute
+      muteBtn.addEventListener('click', () => {
+        sound.setMuted(!sound.muted);
+        saveStorage(STORAGE_KEYS.MUTED, sound.muted ? '1' : '0');
+        updateMuteUI();
+        if (!sound.muted) sound.playClick();
+      });
+
+      // Tombol Pause di Header
+      pauseBtn.addEventListener('click', () => {
+        if (state.status === 'playing' || state.status === 'paused') {
+          togglePause();
+        }
+      });
+
+      // Tombol-tombol Overlay
+      document.getElementById('startGameBtn').addEventListener('click', startGame);
+      document.getElementById('resumeGameBtn').addEventListener('click', togglePause);
+      document.getElementById('restartFromPauseBtn').addEventListener('click', startGame);
+      document.getElementById('menuFromPauseBtn').addEventListener('click', returnToMenu);
+      document.getElementById('playAgainBtn').addEventListener('click', startGame);
+      document.getElementById('menuFromOverBtn').addEventListener('click', returnToMenu);
+
+      // Pause otomatis jika pengguna berpindah tab browser saat sedang bermain
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.status === 'playing') {
+          togglePause();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      /* -------------------------------------------------------------------
+         14. BOOTSTRAP APLIKASI SAAT HALAMAN SELESAI DIMUAT
+         ------------------------------------------------------------------- */
+      window.onload = function () {
+        // Muat preferensi tersimpan dari localStorage
+        const savedHigh = parseInt(loadStorage(STORAGE_KEYS.HIGH_SCORE, '0'), 10);
+        state.highScore = Number.isFinite(savedHigh) ? savedHigh : 0;
+
+        const savedTheme = loadStorage(STORAGE_KEYS.THEME, 'neon');
+        applyTheme(savedTheme);
+
+        const savedMuted = loadStorage(STORAGE_KEYS.MUTED, '0') === '1';
+        sound.setMuted(savedMuted);
+        updateMuteUI();
+
+        setDifficulty('normal');
+        resizeCanvas();
+        resetGame();
+        showOnlyOverlay(startOverlay);
+
+        // Mulai animation loop
+        window.requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
