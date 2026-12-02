@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Checkers Modern (Dam-Daman) — Neon Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================
+       CSS VARIABLES & THEME (NEON DARK MODE)
+       ========================================================= */
+    :root {
+      --bg-deep: #070b14;
+      --bg-surface: #0f172a;
+      --bg-panel: rgba(15, 23, 42, 0.88);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+
+      /* Papan Kontras Tinggi */
+      --sq-dark: #0e1628;
+      --sq-light: #26334a;
+      --board-frame: #162036;
+
+      /* Pemain 1: Cyan Neon */
+      --p1-main: #06b6d4;
+      --p1-bright: #22d3ee;
+      --p1-dark: #0e7490;
+      --p1-glow: rgba(34, 211, 238, 0.65);
+
+      /* Pemain 2: Pink/Merah Neon */
+      --p2-main: #f43f5e;
+      --p2-bright: #fb7185;
+      --p2-dark: #be123c;
+      --p2-glow: rgba(244, 63, 94, 0.65);
+
+      /* Aksen Khusus */
+      --accent-capture: #f59e0b;
+      --accent-capture-bright: #fbbf24;
+      --accent-gold: #fde047;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #131d36 0%, var(--bg-deep) 70%);
+      color: var(--text-primary);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      touch-action: manipulation;
+    }
+
+    /* =========================================================
+       TOP HUD (1 BARIS RINGKAS)
+       ========================================================= */
+    .top-hud {
+      width: 100%;
+      max-width: 640px;
+      height: 46px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 6px;
+      background: rgba(10, 15, 29, 0.75);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.93);
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .hud-btn.icon-only {
+      width: 34px;
+      padding: 0;
+    }
+
+    /* Indikator Giliran Aktif */
+    .turn-pill {
+      flex: 1;
+      max-width: 190px;
+      height: 32px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      padding: 0 12px;
+      border: 1.5px solid transparent;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .turn-pill.p1-active {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: var(--p1-bright);
+      color: #cffafe;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+    }
+
+    .turn-pill.p2-active {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: var(--p2-bright);
+      color: #ffe4e6;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+    }
+
+    .turn-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: pulseDot 1.3s infinite ease-in-out;
+    }
+
+    .p1-active .turn-dot {
+      background: var(--p1-bright);
+      box-shadow: 0 0 8px var(--p1-bright);
+    }
+
+    .p2-active .turn-dot {
+      background: var(--p2-bright);
+      box-shadow: 0 0 8px var(--p2-bright);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.7; }
+    }
+
+    /* =========================================================
+       MAIN ARENA (MOBILE-FIRST DOMINANT BOARD)
+       ========================================================= */
+    .arena {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+      gap: 6px;
+      position: relative;
+    }
+
+    /* Ukuran Dinamis Papan Persegi Sempurna:
+       - Di layar HP Portrait: lebar hampir penuh (100vw - 12px)
+       - Di layar pendek / Desktop: tetap muat di 100dvh tanpa scroll */
+    .board-width-sync {
+      width: min(calc(100vw - 12px), calc(100dvh - 156px), 580px);
+    }
+
+    /* Strip Info Pemain (Atas & Bawah Papan) */
+    .player-strip {
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-subtle);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .player-strip.active-p1 {
+      border-color: rgba(34, 211, 238, 0.6);
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.2);
+    }
+
+    .player-strip.active-p2 {
+      border-color: rgba(251, 113, 133, 0.6);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.2);
+    }
+
+    .player-identity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mini-disc {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .mini-disc.p1 {
+      background: radial-gradient(circle at 35% 35%, #67e8f9, var(--p1-main) 65%, var(--p1-dark));
+      box-shadow: 0 0 8px var(--p1-glow);
+    }
+
+    .mini-disc.p2 {
+      background: radial-gradient(circle at 35% 35%, #fda4af, var(--p2-main) 65%, var(--p2-dark));
+      box-shadow: 0 0 8px var(--p2-glow);
+    }
+
+    .piece-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-primary);
+      background: rgba(30, 41, 59, 0.85);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .stat-badge.captured {
+      color: var(--accent-capture-bright);
+    }
+
+    /* =========================================================
+       PAPAN PERMAINAN 8x8
+       ========================================================= */
+    .board-container {
+      aspect-ratio: 1 / 1;
+      position: relative;
+      border-radius: 14px;
+      padding: 5px;
+      background: linear-gradient(145deg, #1e293b, #0b1120);
+      box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(148, 163, 184, 0.2),
+        0 0 28px rgba(6, 182, 212, 0.08);
+    }
+
+    .board-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--sq-dark);
+    }
+
+    .board-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+    }
+
+    .square {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+    }
+
+    .square.light {
+      background-color: var(--sq-light);
+    }
+
+    .square.dark {
+      background-color: var(--sq-dark);
+    }
+
+    /* Penanda langkah terakhir */
+    .square.last-from {
+      background-color: rgba(56, 189, 248, 0.14);
+    }
+
+    .square.last-to {
+      background-color: rgba(56, 189, 248, 0.22);
+    }
+
+    /* Kotak tujuan valid (Geser biasa) */
+    .square.valid-move {
+      cursor: pointer;
+    }
+
+    .square.valid-move::after {
+      content: '';
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: rgba(34, 211, 238, 0.9);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.9), 0 0 20px rgba(34, 211, 238, 0.5);
+      animation: movePulse 1.1s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    /* Kotak tujuan makan (Capture — Kuning/Oranye Neon) */
+    .square.valid-capture {
+      cursor: pointer;
+      background-color: rgba(245, 158, 11, 0.16);
+    }
+
+    .square.valid-capture::before {
+      content: '';
+      position: absolute;
+      inset: 9%;
+      border-radius: 50%;
+      border: 2.5px solid var(--accent-capture-bright);
+      box-shadow: 0 0 12px var(--accent-capture), inset 0 0 10px rgba(245, 158, 11, 0.35);
+      animation: captureRing 0.9s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    .square.valid-capture::after {
+      content: '';
+      width: 26%;
+      height: 26%;
+      border-radius: 50%;
+      background: var(--accent-capture-bright);
+      box-shadow: 0 0 12px var(--accent-capture-bright);
+      pointer-events: none;
+    }
+
+    @keyframes movePulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    @keyframes captureRing {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+
+    /* =========================================================
+       LAYER BIDAK (ANIMASI GESER MULUS 60FPS)
+       ========================================================= */
+    .pieces-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .piece-slot {
+      position: absolute;
+      width: 12.5%;
+      height: 12.5%;
+      top: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      pointer-events: auto;
+      cursor: pointer;
+      will-change: transform;
+    }
+
+    .piece-slot.captured-out {
+      opacity: 0;
+      transform-origin: center;
+      pointer-events: none;
+    }
+
+    .piece {
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+
+    /* Tekstur 3D Cincin Dalam Bidak */
+    .piece::before {
+      content: '';
+      position: absolute;
+      inset: 13%;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    /* Bidak Pemain 1 (Cyan Neon) */
+    .piece.p1 {
+      background: radial-gradient(circle at 32% 28%, #a5f3fc 0%, var(--p1-bright) 28%, var(--p1-main) 68%, var(--p1-dark) 100%);
+      box-shadow:
+        0 5px 10px rgba(0, 0, 0, 0.55),
+        0 0 12px rgba(34, 211, 238, 0.45),
+        inset 0 -3px 6px rgba(8, 51, 68, 0.8);
+      border: 1.5px solid rgba(165, 243, 252, 0.65);
+    }
+
+    /* Bidak Pemain 2 (Pink/Merah Neon) */
+    .piece.p2 {
+      background: radial-gradient(circle at 32% 28%, #fecdd3 0%, var(--p2-bright) 28%, var(--p2-main) 68%, var(--p2-dark) 100%);
+      box-shadow:
+        0 5px 10px rgba(0, 0, 0, 0.55),
+        0 0 12px rgba(244, 63, 94, 0.45),
+        inset 0 -3px 6px rgba(136, 19, 55, 0.8);
+      border: 1.5px solid rgba(254, 205, 211, 0.65);
+    }
+
+    /* Bidak Terpilih */
+    .piece.selected {
+      transform: scale(1.13) translateY(-3px);
+      z-index: 10;
+    }
+
+    .piece.p1.selected {
+      box-shadow:
+        0 10px 18px rgba(0, 0, 0, 0.6),
+        0 0 22px var(--p1-bright),
+        0 0 0 3px #ffffff;
+    }
+
+    .piece.p2.selected {
+      box-shadow:
+        0 10px 18px rgba(0, 0, 0, 0.6),
+        0 0 22px var(--p2-bright),
+        0 0 0 3px #ffffff;
+    }
+
+    /* Indikator Bidak yang Wajib Makan */
+    .piece.must-capture {
+      animation: mustCaptureGlow 1.1s infinite ease-in-out;
+    }
+
+    @keyframes mustCaptureGlow {
+      0%, 100% { box-shadow: 0 5px 10px rgba(0,0,0,0.5), 0 0 0 2.5px var(--accent-capture-bright), 0 0 16px var(--accent-capture); }
+      50% { box-shadow: 0 5px 10px rgba(0,0,0,0.5), 0 0 0 4px #fef08a, 0 0 24px var(--accent-capture-bright); }
+    }
+
+    /* Mahkota Raja (King) */
+    .king-crown {
+      width: 56%;
+      height: 56%;
+      filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.95)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+      animation: crownPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    @keyframes crownPop {
+      0% { transform: scale(0) rotate(-25deg); opacity: 0; }
+      70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Animasi Kilau Promosi */
+    .piece.king-flash::after {
+      content: '';
+      position: absolute;
+      inset: -14%;
+      border-radius: 50%;
+      border: 3px solid var(--accent-gold);
+      box-shadow: 0 0 24px var(--accent-gold);
+      animation: kingFlashRing 0.65s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes kingFlashRing {
+      0% { transform: scale(0.7); opacity: 1; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* Canvas Partikel Overlay */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    /* Toast Notifikasi Mini (di dalam arena, tidak ganggu layout) */
+    .toast-msg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid var(--accent-capture-bright);
+      color: #fef3c7;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 18px rgba(245, 158, 11, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 25;
+      white-space: nowrap;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* =========================================================
+       FOOTER SANGAT TIPIS
+       ========================================================= */
+    .footer {
+      width: 100%;
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(7, 11, 20, 0.85);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      letter-spacing: 0.2px;
+      z-index: 20;
+    }
+
+    .footer a {
+      color: var(--p1-bright);
+      text-decoration: none;
+      font-weight: 600;
+      margin-left: 3px;
+      transition: color 0.15s ease;
+    }
+
+    .footer a:hover {
+      color: #a5f3fc;
+      text-decoration: underline;
+    }
+
+    /* =========================================================
+       MODAL OVERLAYS (START MENU & WIN SCREEN)
+       ========================================================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.82);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 370px;
+      background: linear-gradient(165deg, rgba(22, 33, 58, 0.96), rgba(11, 17, 32, 0.98));
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.7),
+        0 0 40px rgba(6, 182, 212, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      text-align: center;
+      transform: scale(1);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.hidden .modal-card {
+      transform: scale(0.92);
+    }
+
+    .game-logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--p1-bright);
+    }
+
+    .game-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #67e8f9, #ffffff 50%, #fda4af);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .game-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Mode Selector Buttons */
+    .mode-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .mode-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.65);
+      color: var(--text-primary);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .mode-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: var(--p1-bright);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.18);
+    }
+
+    .mode-btn.pink-accent:hover {
+      border-color: var(--p2-bright);
+      box-shadow: 0 6px 18px rgba(244, 63, 94, 0.18);
+    }
+
+    .mode-btn:active {
+      transform: scale(0.98);
+    }
+
+    .mode-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mode-name {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .mode-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .mode-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, 0.18);
+      color: var(--p1-bright);
+      white-space: nowrap;
+    }
+
+    .mode-btn.pink-accent .mode-tag {
+      background: rgba(244, 63, 94, 0.18);
+      color: var(--p2-bright);
+    }
+
+    /* Toggle Wajib Makan */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+
+    .setting-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .setting-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .setting-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #334155;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--p1-main);
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.5);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* Statistik Box */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .stat-val.cyan { color: var(--p1-bright); }
+    .stat-val.pink { color: var(--p2-bright); }
+    .stat-val.gold { color: var(--accent-gold); }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Win Modal Specifics */
+    .win-trophy {
+      font-size: 46px;
+      line-height: 1;
+      filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.6));
+      animation: crownPop 0.55s ease;
+    }
+
+    .win-title {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .win-title.p1 { color: var(--p1-bright); text-shadow: 0 0 16px var(--p1-glow); }
+    .win-title.p2 { color: var(--p2-bright); text-shadow: 0 0 16px var(--p2-glow); }
+
+    .win-meta {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--p1-main), #0284c7);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:active { transform: scale(0.96); }
+
+    .btn-secondary {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       TOP HUD (1 BARIS RINGKAS)
+       ========================================================= -->
+  <header class="top-hud">
+    <div class="hud-group">
+      <button id="btn-menu" class="hud-btn" title="Buka Menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span>Menu</span>
+      </button>
+    </div>
+
+    <div id="turn-pill" class="turn-pill p1-active">
+      <span class="turn-dot"></span>
+      <span id="turn-text">Giliran Biru</span>
+    </div>
+
+    <div class="hud-group">
+      <button id="btn-undo" class="hud-btn icon-only" title="Undo Langkah" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7v6h6"></path>
+          <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+        </svg>
+      </button>
+      <button id="btn-mute" class="hud-btn icon-only" title="Suara Aktif/Mati">
+        <!-- Ikon speaker diisi via JS -->
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN ARENA (INFO ATAS + PAPAN 8x8 + INFO BAWAH)
+       ========================================================= -->
+  <main class="arena">
+    <!-- Info Pemain 2 / AI (Atas Papan) -->
+    <div id="strip-p2" class="player-strip board-width-sync">
+      <div class="player-identity">
+        <span class="mini-disc p2"></span>
+        <span id="p2-label">Pemain 2</span>
+      </div>
+      <div class="piece-stats">
+        <span class="stat-badge">Sisa: <strong id="p2-count">12</strong></span>
+        <span class="stat-badge captured" title="Bidak lawan yang dimakan">★ <strong id="p2-cap">0</strong></span>
+      </div>
+    </div>
+
+    <!-- Papan 8x8 Persegi Sempurna -->
+    <div class="board-container board-width-sync">
+      <div class="board-inner" id="board-inner">
+        <div class="board-grid" id="board-grid"></div>
+        <div class="pieces-layer" id="pieces-layer"></div>
+        <canvas id="fx-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Info Pemain 1 (Bawah Papan) -->
+    <div id="strip-p1" class="player-strip board-width-sync active-p1">
+      <div class="player-identity">
+        <span class="mini-disc p1"></span>
+        <span id="p1-label">Pemain 1</span>
+      </div>
+      <div class="piece-stats">
+        <span class="stat-badge">Sisa: <strong id="p1-count">12</strong></span>
+        <span class="stat-badge captured" title="Bidak lawan yang dimakan">★ <strong id="p1-cap">0</strong></span>
+      </div>
+    </div>
+
+    <!-- Notifikasi Ringkas -->
+    <div id="toast-msg" class="toast-msg">Wajib Makan!</div>
+  </main>
+
+  <!-- =========================================================
+       FOOTER TIPIS
+       ========================================================= -->
+  <footer class="footer">
+    Made with ❤️ by <a href="https://bangudin.my.id" target="_blank" rel="noopener noreferrer">Bangudin.my.id</a>
+  </footer>
+
+  <!-- =========================================================
+       START MENU OVERLAY
+       ========================================================= -->
+  <div id="menu-overlay" class="overlay">
+    <div class="modal-card">
+      <div class="game-logo">
+        <span class="logo-badge">⚡ Neon Edition</span>
+        <h1 class="game-title">CHECKERS MODERN</h1>
+        <p class="game-subtitle">Dam-Daman Klasik • Mobile-First</p>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-btn" data-mode="pvp">
+          <div class="mode-info">
+            <span class="mode-name">👥 2 Pemain (Pass & Play)</span>
+            <span class="mode-desc">Main bergantian di satu layar</span>
+          </div>
+          <span class="mode-tag">2P</span>
+        </button>
+
+        <button class="mode-btn" data-mode="ai-easy">
+          <div class="mode-info">
+            <span class="mode-name">🤖 VS AI — Mudah</span>
+            <span class="mode-desc">Santai & acak cerdas</span>
+          </div>
+          <span class="mode-tag">1P</span>
+        </button>
+
+        <button class="mode-btn pink-accent" data-mode="ai-medium">
+          <div class="mode-info">
+            <span class="mode-name">🧠 VS AI — Sedang</span>
+            <span class="mode-desc">Algoritma Minimax mencari makan & Raja</span>
+          </div>
+          <span class="mode-tag">PRO</span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title">Wajib Makan (Forced Capture)</span>
+          <span class="setting-sub">Harus melompati bidak lawan jika tersedia</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-forced" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-box">
+          <span class="stat-val cyan" id="stat-p1">0</span>
+          <span class="stat-lbl">Menang Biru</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val pink" id="stat-p2">0</span>
+          <span class="stat-lbl">Menang Pink</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val gold" id="stat-ai">0</span>
+          <span class="stat-lbl">Kalahkan AI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       WIN / GAME OVER OVERLAY
+       ========================================================= -->
+  <div id="win-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="win-trophy">🏆</div>
+      <h2 id="win-title" class="win-title p1">Pemain 1 Menang!</h2>
+      <p id="win-reason" class="win-meta">Semua bidak lawan berhasil dihabiskan.</p>
+      <div class="stats-bar" style="grid-template-columns: 1fr 1fr;">
+        <div class="stat-box">
+          <span class="stat-val cyan" id="win-moves">0</span>
+          <span class="stat-lbl">Total Langkah</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val gold" id="win-mode-lbl">2 Pemain</span>
+          <span class="stat-lbl">Mode</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-play-again" class="btn-primary">Main Lagi</button>
+        <button id="btn-back-menu" class="btn-secondary">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       GAME ENGINE & LOGIC (VANILLA JS)
+       ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. AUDIO ENGINE (WEB AUDIO API — TANPA FILE EKSTERNAL)
+         --------------------------------------------------------- */
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = localStorage.getItem('checkers_muted') === 'true';
+        }
+
+        ensureCtx() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playTone(freq, type, duration, gainVal = 0.14, delay = 0, slideTo = null) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+            }
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (_) {}
+        }
+
+        select() {
+          this.playTone(520, 'sine', 0.07, 0.08, 0, 680);
+        }
+
+        move() {
+          this.playTone(260, 'triangle', 0.11, 0.14, 0, 170);
+        }
+
+        capture() {
+          this.playTone(340, 'sawtooth', 0.09, 0.12, 0, 120);
+          this.playTone(580, 'triangle', 0.13, 0.13, 0.04, 820);
+        }
+
+        king() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => {
+            this.playTone(n, 'triangle', 0.18, 0.14, i * 0.075);
+          });
+        }
+
+        win() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((n, i) => {
+            this.playTone(n, 'sine', 0.28, 0.15, i * 0.09);
+            this.playTone(n * 0.5, 'triangle', 0.28, 0.08, i * 0.09);
+          });
+        }
+
+        warn() {
+          this.playTone(170, 'sawtooth', 0.12, 0.08, 0, 140);
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          localStorage.setItem('checkers_muted', String(this.muted));
+          if (!this.muted) this.select();
+          return this.muted;
+        }
+      }
+
+      /* ---------------------------------------------------------
+         2. PARTICLE ENGINE (CANVAS OVERLAY)
+         --------------------------------------------------------- */
+      class ParticleSystem {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.particles = [];
+          this.running = false;
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        }
+
+        resize() {
+          const rect = this.canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = rect.width;
+          this.height = rect.height;
+          this.canvas.width = Math.max(1, Math.floor(this.width * dpr));
+          this.canvas.height = Math.max(1, Math.floor(this.height * dpr));
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        burst(row, col, color, count = 22, isGold = false) {
+          this.resize();
+          const cx = (col + 0.5) * (this.width / 8);
+          const cy = (row + 0.5) * (this.height / 8);
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+            const speed = (isGold ? 1.8 : 2.2) + Math.random() * 3.8;
+            this.particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              size: (isGold ? 2.5 : 2) + Math.random() * 3.5,
+              life: 1,
+              decay: 0.024 + Math.random() * 0.025,
+              color: isGold ? (Math.random() > 0.4 ? '#fde047' : '#ffffff') : color
+            });
+          }
+          if (!this.running) {
+            this.running = true;
+            requestAnimationFrame(() => this.loop());
+          }
+        }
+
+        loop() {
+          this.ctx.clearRect(0, 0, this.width, this.height);
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.94;
+            p.vy *= 0.94;
+            p.life -= p.decay;
+            if (p.life <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            this.ctx.save();
+            this.ctx.globalAlpha = p.life;
+            this.ctx.fillStyle = p.color;
+            this.ctx.shadowBlur = 10;
+            this.ctx.shadowColor = p.color;
+            this.ctx.beginPath();
+            this.ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.restore();
+          }
+          if (this.particles.length > 0) {
+            requestAnimationFrame(() => this.loop());
+          } else {
+            this.running = false;
+          }
+        }
+      }
+
+      /* ---------------------------------------------------------
+         3. RULES & AI ENGINE (100% AKURAT)
+         --------------------------------------------------------- */
+      const BOARD_SIZE = 8;
+      const inBounds = (r, c) => r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+
+      function cloneBoard(board) {
+        return board.map(row => row.map(cell => (cell ? { ...cell } : null)));
+      }
+
+      function getPieceDirections(piece) {
+        if (piece.isKing) {
+          return [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        }
+        return piece.player === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
+      }
+
+      function getCaptureMovesForPiece(board, r, c) {
+        const piece = board[r][c];
+        if (!piece) return [];
+        const moves = [];
+        const dirs = getPieceDirections(piece);
+        for (const [dr, dc] of dirs) {
+          const midR = r + dr;
+          const midC = c + dc;
+          const toR = r + dr * 2;
+          const toC = c + dc * 2;
+          if (!inBounds(toR, toC)) continue;
+          const midPiece = board[midR][midC];
+          if (midPiece && midPiece.player !== piece.player && board[toR][toC] === null) {
+            moves.push({
+              fromR: r,
+              fromC: c,
+              toR,
+              toC,
+              capR: midR,
+              capC: midC,
+              isCapture: true
+            });
+          }
+        }
+        return moves;
+      }
+
+      function getNormalMovesForPiece(board, r, c) {
+        const piece = board[r][c];
+        if (!piece) return [];
+        const moves = [];
+        const dirs = getPieceDirections(piece);
+        for (const [dr, dc] of dirs) {
+          const toR = r + dr;
+          const toC = c + dc;
+          if (inBounds(toR, toC) && board[toR][toC] === null) {
+            moves.push({
+              fromR: r,
+              fromC: c,
+              toR,
+              toC,
+              isCapture: false
+            });
+          }
+        }
+        return moves;
+      }
+
+      /**
+       * Mengambil semua langkah legal 1-hop untuk pemain saat ini.
+       * Mendukung Forced Capture dan Multi-Jump berantai (chainPiece).
+       */
+      function getLegalSingleHops(board, player, forcedCapture, chainPiece = null) {
+        if (chainPiece) {
+          return getCaptureMovesForPiece(board, chainPiece.r, chainPiece.c);
+        }
+
+        const captures = [];
+        const normals = [];
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const p = board[r][c];
+            if (!p || p.player !== player) continue;
+            const pieceCaps = getCaptureMovesForPiece(board, r, c);
+            if (pieceCaps.length > 0) captures.push(...pieceCaps);
+            const pieceNorms = getNormalMovesForPiece(board, r, c);
+            if (pieceNorms.length > 0) normals.push(...pieceNorms);
+          }
+        }
+
+        if (forcedCapture && captures.length > 0) {
+          return captures;
+        }
+        return [...captures, ...normals];
+      }
+
+      /**
+       * Menerapkan 1 hop ke kloningan papan & mengembalikan status promosi Raja.
+       */
+      function applyHopToBoard(board, move) {
+        const next = cloneBoard(board);
+        const piece = next[move.fromR][move.fromC];
+        next[move.fromR][move.fromC] = null;
+        if (move.isCapture) {
+          next[move.capR][move.capC] = null;
+        }
+        let promoted = false;
+        if (!piece.isKing) {
+          if ((piece.player === 1 && move.toR === 0) || (piece.player === 2 && move.toR === BOARD_SIZE - 1)) {
+            piece.isKing = true;
+            promoted = true;
+          }
+        }
+        next[move.toR][move.toC] = piece;
+        return { board: next, promoted };
+      }
+
+      /**
+       * Menghasilkan seluruh rangkaian langkah lengkap (termasuk multi-jump) untuk AI Minimax.
+       */
+      function generateCompleteTurnSequences(board, player, forcedCapture) {
+        const sequences = [];
+
+        function expandCaptureChain(currBoard, r, c, path) {
+          const nextCaps = getCaptureMovesForPiece(currBoard, r, c);
+          if (nextCaps.length === 0) {
+            sequences.push({ steps: path, board: currBoard });
+            return;
+          }
+          for (const hop of nextCaps) {
+            const { board: nextB, promoted } = applyHopToBoard(currBoard, hop);
+            const newPath = [...path, hop];
+            // Aturan resmi Checkers: promosi Raja mengakhiri giliran langsung
+            if (promoted) {
+              sequences.push({ steps: newPath, board: nextB });
+            } else {
+              expandCaptureChain(nextB, hop.toR, hop.toC, newPath);
+            }
+          }
+        }
+
+        const captureStarts = [];
+        const normalStarts = [];
+
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const p = board[r][c];
+            if (!p || p.player !== player) continue;
+            const caps = getCaptureMovesForPiece(board, r, c);
+            if (caps.length > 0) captureStarts.push(...caps);
+            const norms = getNormalMovesForPiece(board, r, c);
+            if (norms.length > 0) normalStarts.push(...norms);
+          }
+        }
+
+        for (const hop of captureStarts) {
+          const { board: nextB, promoted } = applyHopToBoard(board, hop);
+          if (promoted) {
+            sequences.push({ steps: [hop], board: nextB });
+          } else {
+            expandCaptureChain(nextB, hop.toR, hop.toC, [hop]);
+          }
+        }
+
+        if (!forcedCapture || captureStarts.length === 0) {
+          for (const hop of normalStarts) {
+            const { board: nextB } = applyHopToBoard(board, hop);
+            sequences.push({ steps: [hop], board: nextB });
+          }
+        }
+
+        return sequences;
+      }
+
+      /**
+       * Evaluasi papan dari sudut pandang AI (Pemain 2).
+       */
+      function evaluateBoard(board) {
+        let score = 0;
+        let p1Count = 0;
+        let p2Count = 0;
+
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const p = board[r][c];
+            if (!p) continue;
+            const isCenter = (r >= 2 && r <= 5 && c >= 2 && c <= 5);
+            const isEdge = (c === 0 || c === 7);
+
+            if (p.player === 2) {
+              p2Count++;
+              let val = p.isKing ? 185 : 100;
+              if (!p.isKing) val += r * 5; // Semakin dekat promosi
+              if (r === 0 && !p.isKing) val += 14; // Pertahanan baris belakang
+              if (isCenter) val += 10;
+              if (isEdge) val += 5;
+              score += val;
+            } else {
+              p1Count++;
+              let val = p.isKing ? 185 : 100;
+              if (!p.isKing) val += (7 - r) * 5;
+              if (r === 7 && !p.isKing) val += 14;
+              if (isCenter) val += 10;
+              if (isEdge) val += 5;
+              score -= val;
+            }
+          }
+        }
+
+        if (p1Count === 0) return 10000;
+        if (p2Count === 0) return -10000;
+        return score;
+      }
+
+      /**
+       * Minimax dengan Alpha-Beta Pruning untuk AI Level Sedang.
+       */
+      function minimax(board, depth, alpha, beta, maximizingPlayer, forcedCapture) {
+        const player = maximizingPlayer ? 2 : 1;
+        const seqs = generateCompleteTurnSequences(board, player, forcedCapture);
+
+        if (seqs.length === 0) {
+          return maximizingPlayer ? -9000 - depth * 10 : 9000 + depth * 10;
+        }
+        if (depth === 0) {
+          return evaluateBoard(board);
+        }
+
+        // Urutkan langkah makan terlebih dahulu untuk efisiensi Alpha-Beta
+        seqs.sort((a, b) => (b.steps[0].isCapture ? b.steps.length : 0) - (a.steps[0].isCapture ? a.steps.length : 0));
+
+        if (maximizingPlayer) {
+          let maxEval = -Infinity;
+          for (const seq of seqs) {
+            const ev = minimax(seq.board, depth - 1, alpha, beta, false, forcedCapture);
+            if (ev > maxEval) maxEval = ev;
+            if (ev > alpha) alpha = ev;
+            if (beta <= alpha) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (const seq of seqs) {
+            const ev = minimax(seq.board, depth - 1, alpha, beta, true, forcedCapture);
+            if (ev < minEval) minEval = ev;
+            if (ev < beta) beta = ev;
+            if (beta <= alpha) break;
+          }
+          return minEval;
+        }
+      }
+
+      function chooseAIMove(board, difficulty, forcedCapture) {
+        const seqs = generateCompleteTurnSequences(board, 2, forcedCapture);
+        if (seqs.length === 0) return null;
+
+        if (difficulty === 'easy') {
+          // Acak cerdas: 65% memprioritaskan makan atau promosi Raja jika ada
+          const captures = seqs.filter(s => s.steps[0].isCapture);
+          const promotions = seqs.filter(s => {
+            const last = s.steps[s.steps.length - 1];
+            const startPiece = board[s.steps[0].fromR][s.steps[0].fromC];
+            return startPiece && !startPiece.isKing && last.toR === BOARD_SIZE - 1;
+          });
+
+          if (captures.length > 0 && Math.random() < 0.7) {
+            return captures[Math.floor(Math.random() * captures.length)];
+          }
+          if (promotions.length > 0 && Math.random() < 0.65) {
+            return promotions[Math.floor(Math.random() * promotions.length)];
+          }
+          return seqs[Math.floor(Math.random() * seqs.length)];
+        }
+
+        // Level Sedang: Minimax kedalaman 4
+        let bestScore = -Infinity;
+        let bestMoves = [];
+        for (const seq of seqs) {
+          const score = minimax(seq.board, 3, -Infinity, Infinity, false, forcedCapture) + (Math.random() * 4 - 2);
+          if (score > bestScore + 0.5) {
+            bestScore = score;
+            bestMoves = [seq];
+          } else if (Math.abs(score - bestScore) <= 0.5) {
+            bestMoves.push(seq);
+          }
+        }
+        return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+      }
+
+      /* ---------------------------------------------------------
+         4. STATE & DOM MANAGEMENT
+         --------------------------------------------------------- */
+      const sound = new SoundFX();
+      const particles = new ParticleSystem(document.getElementById('fx-canvas'));
+
+      const elBoardGrid = document.getElementById('board-grid');
+      const elPiecesLayer = document.getElementById('pieces-layer');
+      const elTurnPill = document.getElementById('turn-pill');
+      const elTurnText = document.getElementById('turn-text');
+      const elBtnMenu = document.getElementById('btn-menu');
+      const elBtnUndo = document.getElementById('btn-undo');
+      const elBtnMute = document.getElementById('btn-mute');
+      const elStripP1 = document.getElementById('strip-p1');
+      const elStripP2 = document.getElementById('strip-p2');
+      const elP1Label = document.getElementById('p1-label');
+      const elP2Label = document.getElementById('p2-label');
+      const elP1Count = document.getElementById('p1-count');
+      const elP2Count = document.getElementById('p2-count');
+      const elP1Cap = document.getElementById('p1-cap');
+      const elP2Cap = document.getElementById('p2-cap');
+      const elToast = document.getElementById('toast-msg');
+
+      const elMenuOverlay = document.getElementById('menu-overlay');
+      const elWinOverlay = document.getElementById('win-overlay');
+      const elToggleForced = document.getElementById('toggle-forced');
+      const elStatP1 = document.getElementById('stat-p1');
+      const elStatP2 = document.getElementById('stat-p2');
+      const elStatAI = document.getElementById('stat-ai');
+
+      const elWinTitle = document.getElementById('win-title');
+      const elWinReason = document.getElementById('win-reason');
+      const elWinMoves = document.getElementById('win-moves');
+      const elWinModeLbl = document.getElementById('win-mode-lbl');
+      const elBtnPlayAgain = document.getElementById('btn-play-again');
+      const elBtnBackMenu = document.getElementById('btn-back-menu');
+
+      const CROWN_SVG = `
+        <svg class="king-crown" viewBox="0 0 24 24" fill="url(#crownGrad)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="crownGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="55%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          <path d="M3 18h18l-1.5-9.5-4.5 3.5L12 5l-3 7-4.5-3.5L3 18zm1 2h16v2H4v-2z"/>
+        </svg>`;
+
+      const state = {
+        board: [],
+        mode: 'pvp', // 'pvp' | 'ai-easy' | 'ai-medium'
+        forcedCapture: true,
+        turn: 1,
+        selected: null, // { r, c }
+        chainPiece: null, // { r, c } saat multi-jump berlangsung
+        legalHops: [],
+        lastMove: null, // { fromR, fromC, toR, toC }
+        moveCount: 0,
+        history: [],
+        gameOver: false,
+        aiThinking: false,
+        sessionId: 0
+      };
+
+      let toastTimer = null;
+      const squareEls = [];
+      const pieceDomMap = new Map();
+
+      function loadStats() {
+        try {
+          const raw = localStorage.getItem('checkers_stats_v1');
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return { p1: 0, p2: 0, aiWins: 0 };
+      }
+
+      function saveStats(stats) {
+        try {
+          localStorage.setItem('checkers_stats_v1', JSON.stringify(stats));
+        } catch (_) {}
+      }
+
+      function updateStatsUI() {
+        const s = loadStats();
+        elStatP1.textContent = s.p1;
+        elStatP2.textContent = s.p2;
+        elStatAI.textContent = s.aiWins;
+      }
+
+      function showToast(text, duration = 1500) {
+        elToast.textContent = text;
+        elToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          elToast.classList.remove('show');
+        }, duration);
+      }
+
+      function renderMuteIcon() {
+        if (sound.muted) {
+          elBtnMute.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>`;
+        } else {
+          elBtnMute.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>`;
+        }
+      }
+
+      /* ---------------------------------------------------------
+         5. INISIALISASI PAPAN & RENDERING
+         --------------------------------------------------------- */
+      function buildGridDOM() {
+        elBoardGrid.innerHTML = '';
+        squareEls.length = 0;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          const rowArr = [];
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const sq = document.createElement('div');
+            const isDark = (r + c) % 2 === 1;
+            sq.className = `square ${isDark ? 'dark' : 'light'}`;
+            sq.dataset.r = r;
+            sq.dataset.c = c;
+            sq.addEventListener('click', () => handleSquareClick(r, c));
+            elBoardGrid.appendChild(sq);
+            rowArr.push(sq);
+          }
+          squareEls.push(rowArr);
+        }
+      }
+
+      function createInitialBoard() {
+        const board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+        let nextId = 1;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            if ((r + c) % 2 !== 1) continue;
+            if (r < 3) {
+              board[r][c] = { id: nextId++, player: 2, isKing: false };
+            } else if (r > 4) {
+              board[r][c] = { id: nextId++, player: 1, isKing: false };
+            }
+          }
+        }
+        return board;
+      }
+
+      function startNewGame(mode) {
+        state.sessionId++;
+        state.mode = mode;
+        state.forcedCapture = elToggleForced.checked;
+        state.board = createInitialBoard();
+        state.turn = 1;
+        state.selected = null;
+        state.chainPiece = null;
+        state.lastMove = null;
+        state.moveCount = 0;
+        state.history = [];
+        state.gameOver = false;
+        state.aiThinking = false;
+        state.legalHops = getLegalSingleHops(state.board, 1, state.forcedCapture, null);
+
+        // Label Pemain
+        elP1Label.textContent = mode === 'pvp' ? 'Pemain 1 (Biru)' : 'Anda (Biru)';
+        if (mode === 'pvp') elP2Label.textContent = 'Pemain 2 (Pink)';
+        else if (mode === 'ai-easy') elP2Label.textContent = 'AI Mudah (Pink)';
+        else elP2Label.textContent = 'AI Sedang (Pink)';
+
+        // Reset DOM bidak
+        elPiecesLayer.innerHTML = '';
+        pieceDomMap.clear();
+
+        elMenuOverlay.classList.add('hidden');
+        elWinOverlay.classList.add('hidden');
+
+        syncAllUI();
+        particles.resize();
+      }
+
+      function syncAllUI(promotedPieceId = null) {
+        syncBoardHighlights();
+        syncPiecesDOM(promotedPieceId);
+        syncHUD();
+      }
+
+      function syncHUD() {
+        let p1Count = 0;
+        let p2Count = 0;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const p = state.board[r][c];
+            if (!p) continue;
+            if (p.player === 1) p1Count++;
+            else p2Count++;
+          }
+        }
+
+        elP1Count.textContent = p1Count;
+        elP2Count.textContent = p2Count;
+        elP1Cap.textContent = 12 - p2Count;
+        elP2Cap.textContent = 12 - p1Count;
+
+        // Status Giliran
+        if (state.turn === 1) {
+          elTurnPill.className = 'turn-pill p1-active';
+          elTurnText.textContent = state.chainPiece
+            ? 'Lompat Lagi!'
+            : (state.mode === 'pvp' ? 'Giliran Biru' : 'Giliran Anda');
+          elStripP1.classList.add('active-p1');
+          elStripP2.classList.remove('active-p2');
+        } else {
+          elTurnPill.className = 'turn-pill p2-active';
+          elTurnText.textContent = state.mode === 'pvp'
+            ? (state.chainPiece ? 'Lompat Lagi!' : 'Giliran Pink')
+            : 'AI Berpikir...';
+          elStripP2.classList.add('active-p2');
+          elStripP1.classList.remove('active-p1');
+        }
+
+        elBtnUndo.disabled = state.history.length === 0 || state.aiThinking || state.gameOver;
+      }
+
+      function syncBoardHighlights() {
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const sq = squareEls[r][c];
+            sq.classList.remove('valid-move', 'valid-capture', 'last-from', 'last-to');
+          }
+        }
+
+        if (state.lastMove) {
+          squareEls[state.lastMove.fromR][state.lastMove.fromC].classList.add('last-from');
+          squareEls[state.lastMove.toR][state.lastMove.toC].classList.add('last-to');
+        }
+
+        if (state.selected && !state.aiThinking && !state.gameOver) {
+          const moves = state.legalHops.filter(
+            m => m.fromR === state.selected.r && m.fromC === state.selected.c
+          );
+          for (const m of moves) {
+            squareEls[m.toR][m.toC].classList.add(m.isCapture ? 'valid-capture' : 'valid-move');
+          }
+        }
+      }
+
+      function syncPiecesDOM(promotedPieceId = null) {
+        const activeIds = new Set();
+        const isHumanTurn = !state.gameOver && !state.aiThinking && (state.mode === 'pvp' || state.turn === 1);
+
+        // Cek apakah ada langkah wajib makan yang aktif
+        const hasForcedCapture = isHumanTurn && (
+          state.chainPiece !== null ||
+          (state.forcedCapture && state.legalHops.some(m => m.isCapture))
+        );
+        const capturingOrigins = new Set();
+        if (hasForcedCapture) {
+          state.legalHops.forEach(m => {
+            if (m.isCapture) capturingOrigins.add(`${m.fromR},${m.fromC}`);
+          });
+        }
+
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const p = state.board[r][c];
+            if (!p) continue;
+            activeIds.add(p.id);
+
+            let slot = pieceDomMap.get(p.id);
+            if (!slot) {
+              slot = document.createElement('div');
+              slot.className = 'piece-slot';
+              const disc = document.createElement('div');
+              disc.className = `piece p${p.player}`;
+              slot.appendChild(disc);
+              slot.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pos = findPieceCoordsById(p.id);
+                if (pos) handleSquareClick(pos.r, pos.c);
+              });
+              elPiecesLayer.appendChild(slot);
+              pieceDomMap.set(p.id, slot);
+            }
+
+            // Posisi 60fps menggunakan translate persentase terhadap lebar slot (12.5% * 8 = 100%)
+            slot.style.transform = `translate3d(${c * 100}%, ${r * 100}%, 0)`;
+
+            const disc = slot.firstElementChild;
+            const isSelected = state.selected && state.selected.r === r && state.selected.c === c;
+            const mustCap = capturingOrigins.has(`${r},${c}`);
+
+            disc.classList.toggle('selected', Boolean(isSelected));
+            disc.classList.toggle('must-capture', Boolean(mustCap && !isSelected));
+
+            if (p.isKing && !disc.querySelector('.king-crown')) {
+              disc.innerHTML = CROWN_SVG;
+            } else if (!p.isKing && disc.querySelector('.king-crown')) {
+              disc.innerHTML = '';
+            }
+
+            if (promotedPieceId === p.id) {
+              disc.classList.remove('king-flash');
+              void disc.offsetWidth;
+              disc.classList.add('king-flash');
+            }
+          }
+        }
+
+        // Hapus bidak yang termakan dengan animasi keluar halus
+        for (const [id, slot] of pieceDomMap.entries()) {
+          if (!activeIds.has(id)) {
+            slot.classList.add('captured-out');
+            pieceDomMap.delete(id);
+            setTimeout(() => slot.remove(), 220);
+          }
+        }
+      }
+
+      function findPieceCoordsById(id) {
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            if (state.board[r][c] && state.board[r][c].id === id) {
+              return { r, c };
+            }
+          }
+        }
+        return null;
+      }
+
+      /* ---------------------------------------------------------
+         6. INTERAKSI PEMAIN & EKSEKUSI LANGKAH
+         --------------------------------------------------------- */
+      function pushHistorySnapshot() {
+        state.history.push({
+          board: cloneBoard(state.board),
+          turn: state.turn,
+          moveCount: state.moveCount,
+          lastMove: state.lastMove ? { ...state.lastMove } : null
+        });
+        // Batasi riwayat maksimal 40 langkah agar hemat memori
+        if (state.history.length > 40) state.history.shift();
+      }
+
+      function handleSquareClick(r, c) {
+        if (state.gameOver || state.aiThinking) return;
+        if (state.mode !== 'pvp' && state.turn === 2) return;
+
+        // 1. Cek apakah kotak yang diklik adalah tujuan langkah valid dari bidak terpilih
+        if (state.selected) {
+          const chosenMove = state.legalHops.find(
+            m => m.fromR === state.selected.r && m.fromC === state.selected.c && m.toR === r && m.toC === c
+          );
+          if (chosenMove) {
+            executeHumanMove(chosenMove);
+            return;
+          }
+        }
+
+        // 2. Jika sedang multi-jump, pemain wajib menggunakan bidak yang sama
+        if (state.chainPiece) {
+          if (r === state.chainPiece.r && c === state.chainPiece.c) {
+            state.selected = { r, c };
+            syncAllUI();
+          } else {
+            sound.warn();
+            showToast('Lanjutkan lompatan berantai!');
+          }
+          return;
+        }
+
+        // 3. Cek pemilihan bidak milik pemain yang sedang bergilir
+        const clickedPiece = state.board[r][c];
+        if (clickedPiece && clickedPiece.player === state.turn) {
+          const pieceMoves = state.legalHops.filter(m => m.fromR === r && m.fromC === c);
+          if (pieceMoves.length > 0) {
+            state.selected = { r, c };
+            sound.select();
+            syncAllUI();
+          } else {
+            // Jika tidak bisa bergerak karena aturan Wajib Makan
+            const anyCapture = state.legalHops.some(m => m.isCapture);
+            if (state.forcedCapture && anyCapture) {
+              sound.warn();
+              showToast('Wajib Makan! Pilih bidak yang menyala');
+            } else {
+              sound.warn();
+            }
+          }
+          return;
+        }
+
+        // Klik kotak kosong non-valid: batalkan seleksi
+        if (state.selected) {
+          state.selected = null;
+          syncAllUI();
+        }
+      }
+
+      function executeHumanMove(move) {
+        // Simpan snapshot di awal giliran (bukan di tengah multi-jump)
+        if (!state.chainPiece) {
+          pushHistorySnapshot();
+        }
+
+        const { promoted, pieceId } = commitSingleHop(move);
+
+        // Cek apakah perlu lanjut Multi-Jump
+        if (move.isCapture && !promoted) {
+          const followUps = getCaptureMovesForPiece(state.board, move.toR, move.toC);
+          if (followUps.length > 0) {
+            state.chainPiece = { r: move.toR, c: move.toC };
+            state.selected = { r: move.toR, c: move.toC };
+            state.legalHops = followUps;
+            syncAllUI(promoted ? pieceId : null);
+            showToast('Combo! Lanjutkan makan', 1200);
+            return;
+          }
+        }
+
+        // Akhiri giliran
+        finishTurn(promoted ? pieceId : null);
+      }
+
+      function commitSingleHop(move) {
+        const piece = state.board[move.fromR][move.fromC];
+        state.board[move.fromR][move.fromC] = null;
+
+        if (move.isCapture) {
+          const victim = state.board[move.capR][move.capC];
+          state.board[move.capR][move.capC] = null;
+          const burstColor = victim && victim.player === 1 ? '#22d3ee' : '#fb7185';
+          particles.burst(move.capR, move.capC, burstColor, 24, false);
+          sound.capture();
+        } else {
+          sound.move();
+        }
+
+        let promoted = false;
+        if (!piece.isKing) {
+          if ((piece.player === 1 && move.toR === 0) || (piece.player === 2 && move.toR === BOARD_SIZE - 1)) {
+            piece.isKing = true;
+            promoted = true;
+            sound.king();
+            particles.burst(move.toR, move.toC, '#fde047', 26, true);
+          }
+        }
+
+        state.board[move.toR][move.toC] = piece;
+        state.lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC };
+        return { promoted, pieceId: piece.id };
+      }
+
+      function finishTurn(promotedPieceId = null) {
+        state.moveCount++;
+        state.selected = null;
+        state.chainPiece = null;
+        state.turn = state.turn === 1 ? 2 : 1;
+        state.legalHops = getLegalSingleHops(state.board, state.turn, state.forcedCapture, null);
+
+        syncAllUI(promotedPieceId);
+
+        // Deteksi Menang / Kalah otomatis
+        if (checkGameOver()) return;
+
+        // Jika giliran AI
+        if (state.mode !== 'pvp' && state.turn === 2) {
+          triggerAITurn();
+        }
+      }
+
+      function checkGameOver() {
+        let p1Left = 0;
+        let p2Left = 0;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const p = state.board[r][c];
+            if (!p) continue;
+            if (p.player === 1) p1Left++;
+            else p2Left++;
+          }
+        }
+
+        let winner = null;
+        let reason = '';
+
+        if (p1Left === 0) {
+          winner = 2;
+          reason = 'Semua bidak Biru berhasil dihabiskan.';
+        } else if (p2Left === 0) {
+          winner = 1;
+          reason = 'Semua bidak Pink berhasil dihabiskan.';
+        } else if (state.legalHops.length === 0) {
+          winner = state.turn === 1 ? 2 : 1;
+          reason = state.turn === 1
+            ? 'Pemain Biru tidak memiliki langkah legal lagi.'
+            : 'Pemain Pink tidak memiliki langkah legal lagi.';
+        }
+
+        if (winner !== null) {
+          state.gameOver = true;
+          state.aiThinking = false;
+          syncHUD();
+          showWinOverlay(winner, reason);
+          return true;
+        }
+        return false;
+      }
+
+      function triggerAITurn() {
+        const mySession = state.sessionId;
+        state.aiThinking = true;
+        syncHUD();
+
+        const difficulty = state.mode === 'ai-easy' ? 'easy' : 'medium';
+
+        // Beri jeda natural agar animasi langkah pemain selesai dulu
+        setTimeout(() => {
+          if (state.sessionId !== mySession || state.gameOver) return;
+
+          const aiSeq = chooseAIMove(state.board, difficulty, state.forcedCapture);
+          if (!aiSeq || aiSeq.steps.length === 0) {
+            state.aiThinking = false;
+            checkGameOver();
+            return;
+          }
+
+          // Jalankan rangkaian langkah AI satu per satu (mulus untuk multi-jump)
+          let stepIdx = 0;
+          function runNextAIStep() {
+            if (state.sessionId !== mySession || state.gameOver) return;
+            const hop = aiSeq.steps[stepIdx];
+            const { promoted, pieceId } = commitSingleHop(hop);
+            syncAllUI(promoted ? pieceId : null);
+            stepIdx++;
+
+            if (stepIdx < aiSeq.steps.length) {
+              setTimeout(runNextAIStep, 380);
+            } else {
+              state.aiThinking = false;
+              finishTurn(promoted ? pieceId : null);
+            }
+          }
+
+          runNextAIStep();
+        }, 420);
+      }
+
+      function performUndo() {
+        if (state.history.length === 0 || state.aiThinking || state.gameOver) return;
+        const snap = state.history.pop();
+        state.board = cloneBoard(snap.board);
+        state.turn = snap.turn;
+        state.moveCount = snap.moveCount;
+        state.lastMove = snap.lastMove;
+        state.selected = null;
+        state.chainPiece = null;
+        state.legalHops = getLegalSingleHops(state.board, state.turn, state.forcedCapture, null);
+
+        // Render ulang bidak agar sinkron bersih dengan snapshot
+        elPiecesLayer.innerHTML = '';
+        pieceDomMap.clear();
+        sound.select();
+        syncAllUI();
+      }
+
+      function showWinOverlay(winner, reason) {
+        sound.win();
+
+        // Simpan statistik kemenangan
+        const stats = loadStats();
+        if (winner === 1) {
+          stats.p1++;
+          if (state.mode !== 'pvp') stats.aiWins++;
+        } else {
+          stats.p2++;
+        }
+        saveStats(stats);
+        updateStatsUI();
+
+        if (winner === 1) {
+          elWinTitle.className = 'win-title p1';
+          elWinTitle.textContent = state.mode === 'pvp' ? 'Pemain 1 (Biru) Menang!' : 'Anda Menang!';
+        } else {
+          elWinTitle.className = 'win-title p2';
+          elWinTitle.textContent = state.mode === 'pvp' ? 'Pemain 2 (Pink) Menang!' : 'AI Menang!';
+        }
+
+        elWinReason.textContent = reason;
+        elWinMoves.textContent = state.moveCount;
+        elWinModeLbl.textContent =
+          state.mode === 'pvp' ? '2 Pemain' : (state.mode === 'ai-easy' ? 'AI Mudah' : 'AI Sedang');
+
+        setTimeout(() => {
+          elWinOverlay.classList.remove('hidden');
+        }, 450);
+      }
+
+      /* ---------------------------------------------------------
+         7. EVENT LISTENERS & BOOTSTRAP
+         --------------------------------------------------------- */
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sound.select();
+          startNewGame(btn.dataset.mode);
+        });
+      });
+
+      elBtnMenu.addEventListener('click', () => {
+        sound.select();
+        updateStatsUI();
+        elMenuOverlay.classList.remove('hidden');
+      });
+
+      elBtnUndo.addEventListener('click', performUndo);
+
+      elBtnMute.addEventListener('click', () => {
+        sound.toggleMute();
+        renderMuteIcon();
+      });
+
+      elBtnPlayAgain.addEventListener('click', () => {
+        sound.select();
+        startNewGame(state.mode);
+      });
+
+      elBtnBackMenu.addEventListener('click', () => {
+        sound.select();
+        elWinOverlay.classList.add('hidden');
+        updateStatsUI();
+        elMenuOverlay.classList.remove('hidden');
+      });
+
+      // Tutup menu jika klik backdrop saat permainan sudah berjalan
+      elMenuOverlay.addEventListener('click', (e) => {
+        if (e.target === elMenuOverlay && state.board.length > 0 && !state.gameOver) {
+          elMenuOverlay.classList.add('hidden');
+        }
+      });
+
+      // Inisialisasi Awal
+      buildGridDOM();
+      renderMuteIcon();
+      updateStatsUI();
+      // Siapkan papan latar belakang agar terlihat estetik di balik Start Menu
+      state.board = createInitialBoard();
+      state.legalHops = getLegalSingleHops(state.board, 1, true, null);
+      syncAllUI();
+    })();
+  </script>
+</body>
+</html>

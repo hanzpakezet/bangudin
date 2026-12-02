@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>Sliding Puzzle Modern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & RESET (MOBILE-FIRST, 100dvh NO-SCROLL)
+       ========================================================= */
+    :root {
+      --bg-deep: #090d1a;
+      --bg-surface: rgba(19, 27, 48, 0.82);
+      --bg-card: rgba(24, 34, 61, 0.92);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-emerald-glow: rgba(52, 211, 153, 0.45);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --hud-h: 48px;
+      --bar-h: 44px;
+      --footer-h: 26px;
+      /* Papan puzzle selalu persegi sempurna & mendominasi 70-75%+ layar HP */
+      --board-size: min(94vw, calc(100dvh - 142px), 560px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(129, 140, 248, 0.15), transparent 48%),
+        radial-gradient(circle at 50% 50%, #0f172a 0%, #070b16 100%);
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+
+    /* =========================================================
+       MAIN APP SHELL (EXACTLY 100dvh, ZERO SCROLL)
+       ========================================================= */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 100dvh;
+      padding: env(safe-area-inset-top, 6px) 10px env(safe-area-inset-bottom, 4px);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* =========================================================
+       COMPACT SINGLE-ROW TOP HUD
+       ========================================================= */
+    .top-hud {
+      width: 100%;
+      max-width: var(--board-size);
+      height: var(--hud-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-stat {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .hud-stat-label {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .hud-stat-value {
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(38, 52, 88, 0.9);
+      border-color: var(--border-glow);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.muted {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2.2;
+    }
+
+    /* =========================================================
+       CENTER STAGE & DOMINANT PUZZLE BOARD
+       ========================================================= */
+    .game-stage {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .board-frame {
+      position: relative;
+      width: var(--board-size);
+      height: var(--board-size);
+      padding: 8px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(30, 41, 72, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(56, 189, 248, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    .board-grid {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      background: rgba(7, 11, 22, 0.72);
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    /* Individual Sliding Tile */
+    .tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 3.5px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .tile.no-anim {
+      transition: none !important;
+    }
+
+    .tile-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: box-shadow 0.22s ease, border-color 0.22s ease, filter 0.15s ease;
+    }
+
+    .tile:active .tile-inner {
+      filter: brightness(1.08);
+    }
+
+    /* Mode Angka Neon */
+    .board-grid.mode-number .tile-inner {
+      background: linear-gradient(145deg, var(--tile-c1, #1e3a8a), var(--tile-c2, #312e81));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .board-grid.mode-number .tile-num {
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Correctly positioned tile glow in Number Mode */
+    .board-grid.mode-number .tile.is-correct .tile-inner {
+      background: linear-gradient(145deg, #059669, #0f766e);
+      border-color: rgba(110, 231, 183, 0.72);
+      box-shadow:
+        0 0 16px var(--accent-emerald-glow),
+        inset 0 1px 1px rgba(209, 250, 229, 0.45);
+    }
+
+    .board-grid.mode-number .tile.is-correct .tile-num {
+      color: #ecfdf5;
+      text-shadow: 0 0 12px rgba(110, 231, 183, 0.8);
+    }
+
+    /* Mode Gambar / Pola */
+    .board-grid.mode-image .tile {
+      padding: 2px;
+    }
+
+    .board-grid.mode-image .tile-inner {
+      border-radius: 9px;
+      background-repeat: no-repeat;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.38);
+    }
+
+    .board-grid.mode-image .tile.is-correct .tile-inner {
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.28);
+    }
+
+    .board-grid.mode-image .tile-num {
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(9, 13, 26, 0.65);
+      padding: 2px 6px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+
+    .board-grid.mode-image.show-hints .tile-num {
+      opacity: 1;
+    }
+
+    /* Peek Original Image Overlay inside Board */
+    .peek-overlay {
+      position: absolute;
+      inset: 8px;
+      border-radius: 15px;
+      background-size: cover;
+      background-position: center;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: 0 0 0 2px var(--accent-cyan), 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .peek-overlay.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .peek-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 13, 26, 0.8);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+
+    /* =========================================================
+       SLIM BOTTOM ACTION BAR
+       ========================================================= */
+    .bottom-bar {
+      width: 100%;
+      max-width: var(--board-size);
+      height: var(--bar-h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      touch-action: none;
+    }
+
+    .pill-btn:active, .pill-btn.pressed {
+      transform: scale(0.95);
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+    }
+
+    .pill-btn.active-toggle {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    .record-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .record-strip strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       ULTRA-THIN FOOTER
+       ========================================================= */
+    .app-footer {
+      width: 100%;
+      height: var(--footer-h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .app-footer a {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-weight: 700;
+      margin-left: 3px;
+      transition: color 0.15s ease;
+    }
+
+    .app-footer a:hover {
+      color: #7dd3fc;
+      text-decoration: underline;
+    }
+
+    /* =========================================================
+       OVERLAYS (START MENU & WIN SCREEN)
+       ========================================================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 10, 22, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: calc(100dvh - 28px);
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.visible .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 10%, #7dd3fc 55%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-section {
+      margin-bottom: 14px;
+    }
+
+    .seg-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .choice-btn {
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: all 0.16s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .choice-btn.selected {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+    }
+
+    .choice-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .choice-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .choice-btn.selected .choice-sub {
+      color: #bae6fd;
+    }
+
+    /* Image Gallery Picker */
+    .art-picker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .art-thumb {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 2px solid var(--border-subtle);
+      background-size: cover;
+      background-position: center;
+      background-color: rgba(15, 23, 42, 0.85);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .art-thumb:active {
+      transform: scale(0.94);
+    }
+
+    .art-thumb.selected {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .art-thumb-label {
+      position: absolute;
+      bottom: 0;
+      inset-inline: 0;
+      background: linear-gradient(to top, rgba(6, 10, 22, 0.9), transparent);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 2px 3px;
+    }
+
+    .upload-thumb {
+      border-style: dashed;
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--accent-cyan);
+      gap: 3px;
+      padding: 4px;
+    }
+
+    .upload-thumb span {
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .best-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(9, 13, 26, 0.6);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .best-box-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .best-box-col span {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .best-box-col strong {
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.14s ease, filter 0.16s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(30, 41, 72, 0.9);
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Win Modal Specifics */
+    .win-trophy {
+      font-size: 46px;
+      line-height: 1;
+      text-align: center;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 6px 18px rgba(250, 204, 21, 0.35));
+    }
+
+    .win-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #fde047, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .win-sub {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .new-record-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .win-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .win-stat-card {
+      background: rgba(9, 13, 26, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .win-stat-card span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .win-stat-card strong {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .win-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* Toast Message */
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Extra-small screen tuning */
+    @media (max-width: 360px) {
+      .hud-stat {
+        padding: 0 8px;
+        gap: 4px;
+      }
+      .hud-stat-label {
+        display: none;
+      }
+      .board-frame {
+        padding: 6px;
+        border-radius: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Confetti Layer -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Main Single-Screen Mobile-First Shell -->
+  <div class="app-shell">
+    <!-- Compact Single-Row Top HUD -->
+    <header class="top-hud">
+      <div class="hud-group">
+        <button id="menuBtn" class="icon-btn" title="Menu & Mode" aria-label="Menu dan Mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+        <div class="hud-stat" title="Jumlah Langkah">
+          <span class="hud-stat-label">Langkah</span>
+          <span id="movesDisplay" class="hud-stat-value">0</span>
+        </div>
+        <div class="hud-stat" title="Waktu Bermain">
+          <span class="hud-stat-label">Waktu</span>
+          <span id="timerDisplay" class="hud-stat-value">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="restartBtn" class="icon-btn" title="Acak Ulang" aria-label="Acak Ulang">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+        <button id="muteBtn" class="icon-btn" title="Suara" aria-label="Matikan atau Nyalakan Suara">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dominant Center Puzzle Board -->
+    <main class="game-stage">
+      <div id="boardFrame" class="board-frame">
+        <div id="boardGrid" class="board-grid mode-number" role="grid" aria-label="Papan Sliding Puzzle"></div>
+        <div id="peekOverlay" class="peek-overlay" aria-hidden="true">
+          <div class="peek-badge">Gambar Asli</div>
+        </div>
+      </div>
+
+      <!-- Slim Context Bar Below Board -->
+      <div class="bottom-bar">
+        <div id="imageControls" class="hud-group hidden">
+          <button id="peekBtn" class="pill-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            Tahan: Intip Gambar Asli
+          </button>
+          <button id="hintNumBtn" class="pill-btn" type="button" title="Tampilkan Nomor Ubin">
+            #123
+          </button>
+        </div>
+
+        <div id="numberControls" class="record-strip">
+          <span id="modeBadge">4×4 Neon</span>
+          <span>•</span>
+          <span>Rekor: <strong id="inlineBest">-</strong></span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Ultra-thin Footer -->
+    <footer class="app-footer">
+      Made with ❤️ by <a href="https://bangudin.my.id" target="_blank" rel="noopener noreferrer">Bangudin.my.id</a>
+    </footer>
+  </div>
+
+  <!-- START MENU OVERLAY -->
+  <div id="startOverlay" class="overlay visible" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="modal-card">
+      <div class="brand-header">
+        <div class="brand-badge">Sliding Puzzle Modern</div>
+        <h1 id="menuTitle" class="brand-title">Susun &amp; Geser</h1>
+        <p class="brand-sub">Tap, geser jari, atau gunakan tombol panah</p>
+      </div>
+
+      <!-- Size Selection -->
+      <div class="menu-section">
+        <div class="section-label">
+          <span>Ukuran Papan</span>
+        </div>
+        <div class="seg-grid-3" id="sizeSelector">
+          <button type="button" class="choice-btn" data-size="3">
+            <span class="choice-title">3×3</span>
+            <span class="choice-sub">Mudah</span>
+          </button>
+          <button type="button" class="choice-btn selected" data-size="4">
+            <span class="choice-title">4×4</span>
+            <span class="choice-sub">Klasik</span>
+          </button>
+          <button type="button" class="choice-btn" data-size="5">
+            <span class="choice-title">5×5</span>
+            <span class="choice-sub">Sulit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Selection -->
+      <div class="menu-section">
+        <div class="section-label">
+          <span>Mode Tampilan</span>
+        </div>
+        <div class="seg-grid-2" id="modeSelector">
+          <button type="button" class="choice-btn selected" data-mode="number">
+            <span class="choice-title">🔢 Angka Neon</span>
+            <span class="choice-sub">Gradien &amp; Pendar</span>
+          </button>
+          <button type="button" class="choice-btn" data-mode="image">
+            <span class="choice-title">🖼️ Gambar / Foto</span>
+            <span class="choice-sub">Pola atau Galeri</span>
+          </button>
+        </div>
+
+        <!-- Image Picker (Shown when Mode = Image) -->
+        <div id="artPickerSection" class="art-picker hidden">
+          <button type="button" class="art-thumb selected" data-art="synthwave" id="thumbSynthwave" aria-label="Pemandangan Neon">
+            <span class="art-thumb-label">Neon</span>
+          </button>
+          <button type="button" class="art-thumb" data-art="geometry" id="thumbGeometry" aria-label="Geometri Abstrak">
+            <span class="art-thumb-label">Geometri</span>
+          </button>
+          <button type="button" class="art-thumb" data-art="space" id="thumbSpace" aria-label="Luar Angkasa">
+            <span class="art-thumb-label">Angkasa</span>
+          </button>
+          <button type="button" class="art-thumb upload-thumb" data-art="custom" id="uploadTrigger" aria-label="Upload Foto Sendiri">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span id="uploadLabel">Foto Sendiri</span>
+          </button>
+          <input type="file" id="photoInput" accept="image/*" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Best Records Summary for Selected Size -->
+      <div class="best-box">
+        <div class="best-box-col">
+          <span>Rekor Langkah (<span id="menuSizeLabel">4×4</span>)</span>
+          <strong id="menuBestMoves">Belum ada</strong>
+        </div>
+        <div class="best-box-col" style="text-align: right;">
+          <span>Waktu Tercepat</span>
+          <strong id="menuBestTime">Belum ada</strong>
+        </div>
+      </div>
+
+      <button id="startGameBtn" type="button" class="primary-btn">Mulai Bermain</button>
+    </div>
+  </div>
+
+  <!-- WIN OVERLAY -->
+  <div id="winOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <div class="win-trophy">🏆</div>
+      <h2 id="winTitle" class="win-title">Puzzle Selesai!</h2>
+      <div class="win-sub">
+        <span id="winModeDesc">Mode 4×4 Angka Neon</span>
+        <div id="newRecordBadge" class="hidden"><span class="new-record-badge">✨ Rekor Baru Tercapai!</span></div>
+      </div>
+
+      <div class="win-stats-grid">
+        <div class="win-stat-card">
+          <span>Total Langkah</span>
+          <strong id="winMoves">0</strong>
+        </div>
+        <div class="win-stat-card">
+          <span>Total Waktu</span>
+          <strong id="winTime">00:00</strong>
+        </div>
+      </div>
+
+      <div class="best-box" style="margin-bottom: 0;">
+        <div class="best-box-col">
+          <span>Rekor Terbaik (<span id="winSizeLabel">4×4</span>)</span>
+          <strong id="winBestMoves">-</strong>
+        </div>
+        <div class="best-box-col" style="text-align: right;">
+          <span>Waktu Tercepat</span>
+          <strong id="winBestTime">-</strong>
+        </div>
+      </div>
+
+      <div class="win-actions">
+        <button id="playAgainBtn" type="button" class="primary-btn">Main Lagi</button>
+        <button id="changeModeBtn" type="button" class="secondary-btn">Ganti Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. WEB AUDIO API ENGINE (ZERO EXTERNAL FILES)
+         ========================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          try {
+            this.muted = localStorage.getItem('sp_muted_v1') === '1';
+          } catch (_) {}
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            return this.ctx;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          try {
+            localStorage.setItem('sp_muted_v1', this.muted ? '1' : '0');
+          } catch (_) {}
+          if (!this.muted) this.playClick();
+          return this.muted;
+        }
+
+        // Suara geser ubin kayu/modern lembut
+        playSlide(tileCount = 1) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Nada kayu hangat pendek
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const baseFreq = 210 + Math.min(tileCount, 4) * 28;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(115, now + 0.065);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        }
+
+        // Suara lonceng halus saat ubin masuk ke posisi tepat
+        playCorrect() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + 0.025;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.09); // A5
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+
+        // Suara klik UI ringan
+        playClick() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(260, now + 0.04);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+
+        // Fanfare kemenangan lembut
+        playWin() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5]; // C5 E5 G5 C6 E6
+          notes.forEach((freq, i) => {
+            const start = ctx.currentTime + i * 0.085;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.45);
+          });
+        }
+      }
+
+      /* =========================================================
+         2. BUILT-IN PROCEDURAL ART GENERATOR (CANVAS -> DATA URL)
+         ========================================================= */
+      function generateBuiltInArt() {
+        const size = 900;
+
+        // 1. Pemandangan Neon (Synthwave Sunset)
+        const makeSynthwave = () => {
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+
+          // Sky gradient
+          const sky = ctx.createLinearGradient(0, 0, 0, size * 0.62);
+          sky.addColorStop(0, '#0f0c29');
+          sky.addColorStop(0.45, '#302b63');
+          sky.addColorStop(0.82, '#a83279');
+          sky.addColorStop(1, '#ff6b6b');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, size, size);
+
+          // Stars
+          for (let i = 0; i < 65; i++) {
+            const x = (i * 137.5) % size;
+            const y = ((i * 89.3) % (size * 0.45));
+            const r = (i % 3) * 1.1 + 1;
+            ctx.fillStyle = `rgba(255,255,255,${0.4 + (i % 5) * 0.12})`;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Retro Striped Sun
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(size / 2, size * 0.44, size * 0.23, 0, Math.PI * 2);
+          ctx.clip();
+          const sunGrad = ctx.createLinearGradient(0, size * 0.2, 0, size * 0.67);
+          sunGrad.addColorStop(0, '#fff066');
+          sunGrad.addColorStop(0.5, '#ff8e53');
+          sunGrad.addColorStop(1, '#ff2e93');
+          ctx.fillStyle = sunGrad;
+          ctx.fillRect(0, size * 0.2, size, size * 0.5);
+          ctx.fillStyle = '#302b63';
+          for (let y = size * 0.46; y < size * 0.67; y += 22) {
+            ctx.fillRect(0, y, size, (y - size * 0.44) * 0.09);
+          }
+          ctx.restore();
+
+          // Back Mountains
+          ctx.fillStyle = '#1d1145';
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.62);
+          ctx.lineTo(130, size * 0.42);
+          ctx.lineTo(290, size * 0.56);
+          ctx.lineTo(470, size * 0.37);
+          ctx.lineTo(660, size * 0.55);
+          ctx.lineTo(800, size * 0.4);
+          ctx.lineTo(size, size * 0.54);
+          ctx.lineTo(size, size * 0.65);
+          ctx.lineTo(0, size * 0.65);
+          ctx.closePath();
+          ctx.fill();
+
+          // Front Neon Mountains
+          ctx.fillStyle = '#110a2e';
+          ctx.strokeStyle = '#ff2e93';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.62);
+          ctx.lineTo(190, size * 0.48);
+          ctx.lineTo(360, size * 0.62);
+          ctx.lineTo(580, size * 0.46);
+          ctx.lineTo(760, size * 0.62);
+          ctx.lineTo(size, size * 0.52);
+          ctx.lineTo(size, size * 0.63);
+          ctx.lineTo(0, size * 0.63);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Ground
+          const ground = ctx.createLinearGradient(0, size * 0.62, 0, size);
+          ground.addColorStop(0, '#180c3b');
+          ground.addColorStop(1, '#090418');
+          ctx.fillStyle = ground;
+          ctx.fillRect(0, size * 0.62, size, size * 0.38);
+
+          // Perspective Cyan Grid
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = 3;
+          const horizon = size * 0.62;
+          for (let i = -8; i <= 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(size / 2 + i * 48, horizon);
+            ctx.lineTo(size / 2 + i * 240, size);
+            ctx.stroke();
+          }
+          for (let j = 0; j < 9; j++) {
+            const y = horizon + Math.pow(j / 8, 1.75) * (size - horizon);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(size, y);
+            ctx.stroke();
+          }
+
+          // Horizon glow line
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(0, horizon);
+          ctx.lineTo(size, horizon);
+          ctx.stroke();
+
+          return c.toDataURL('image/jpeg', 0.92);
+        };
+
+        // 2. Geometri Abstrak (Vibrant Neo-Bauhaus)
+        const makeGeometry = () => {
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, size, size);
+
+          // Quadrant color blocks
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, 0, 450, 450);
+          ctx.fillStyle = '#0ea5e9';
+          ctx.fillRect(450, 0, 450, 450);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(0, 450, 450, 450);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(450, 450, 450, 450);
+
+          // Top-left concentric arcs
+          ctx.fillStyle = '#a855f7';
+          ctx.beginPath();
+          ctx.moveTo(0, 450);
+          ctx.arc(0, 450, 410, -Math.PI / 2, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(140, 140, 95, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Top-right bold triangle & circle
+          ctx.fillStyle = '#1e1b4b';
+          ctx.beginPath();
+          ctx.moveTo(450, 0);
+          ctx.lineTo(900, 450);
+          ctx.lineTo(450, 450);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(730, 170, 105, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bottom-left diagonal stripes & semi-circle
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath();
+          ctx.arc(225, 675, 165, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(225, 675, 82, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bottom-right emerald diamond & rings
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.moveTo(675, 480);
+          ctx.lineTo(870, 675);
+          ctx.lineTo(675, 870);
+          ctx.lineTo(480, 675);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 18;
+          ctx.beginPath();
+          ctx.arc(450, 450, 190, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Center crisp medallion
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(450, 450, 74, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ec4899';
+          ctx.beginPath();
+          ctx.arc(450, 450, 36, 0, Math.PI * 2);
+          ctx.fill();
+
+          return c.toDataURL('image/jpeg', 0.92);
+        };
+
+        // 3. Luar Angkasa (Cosmic Odyssey)
+        const makeSpace = () => {
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+
+          const bg = ctx.createLinearGradient(0, 0, size, size);
+          bg.addColorStop(0, '#070b1e');
+          bg.addColorStop(0.5, '#191445');
+          bg.addColorStop(1, '#091f36');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, size, size);
+
+          // Nebula clouds
+          const neb1 = ctx.createRadialGradient(220, 260, 20, 220, 260, 340);
+          neb1.addColorStop(0, 'rgba(236, 72, 153, 0.55)');
+          neb1.addColorStop(1, 'rgba(236, 72, 153, 0)');
+          ctx.fillStyle = neb1;
+          ctx.fillRect(0, 0, size, size);
+
+          const neb2 = ctx.createRadialGradient(700, 680, 20, 700, 680, 360);
+          neb2.addColorStop(0, 'rgba(56, 189, 248, 0.5)');
+          neb2.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = neb2;
+          ctx.fillRect(0, 0, size, size);
+
+          // Starfield
+          for (let i = 0; i < 110; i++) {
+            const x = (i * 193.7) % size;
+            const y = (i * 271.1) % size;
+            const r = (i % 4 === 0) ? 3.2 : 1.5;
+            ctx.fillStyle = i % 5 === 0 ? '#fde047' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Ringed Planet (Saturn style)
+          ctx.save();
+          ctx.translate(610, 310);
+          ctx.rotate(-0.28);
+
+          // Back ring
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+          ctx.lineWidth = 26;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 250, 66, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+
+          // Planet sphere
+          const pGrad = ctx.createLinearGradient(-130, -130, 130, 130);
+          pGrad.addColorStop(0, '#fb923c');
+          pGrad.addColorStop(0.5, '#f43f5e');
+          pGrad.addColorStop(1, '#4c1d95');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 145, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Front ring
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 28;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 250, 66, 0, 0, Math.PI);
+          ctx.stroke();
+          ctx.restore();
+
+          // Cyan Moon bottom-left
+          const mGrad = ctx.createRadialGradient(170, 690, 15, 200, 720, 120);
+          mGrad.addColorStop(0, '#67e8f9');
+          mGrad.addColorStop(1, '#0284c7');
+          ctx.fillStyle = mGrad;
+          ctx.beginPath();
+          ctx.arc(200, 720, 105, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(12, 74, 110, 0.35)';
+          ctx.beginPath(); ctx.arc(170, 695, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(235, 745, 16, 0, Math.PI * 2); ctx.fill();
+
+          // Stylized Rocket Ship
+          ctx.save();
+          ctx.translate(290, 340);
+          ctx.rotate(0.55);
+
+          // Flame
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(-26, 95);
+          ctx.lineTo(0, 195);
+          ctx.lineTo(26, 95);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(-14, 95);
+          ctx.lineTo(0, 155);
+          ctx.lineTo(14, 95);
+          ctx.closePath();
+          ctx.fill();
+
+          // Fins
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-48, 35); ctx.lineTo(-92, 105); ctx.lineTo(-35, 95); ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(48, 35); ctx.lineTo(92, 105); ctx.lineTo(35, 95); ctx.closePath(); ctx.fill();
+
+          // Body
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(0, -125);
+          ctx.quadraticCurveTo(64, -30, 48, 95);
+          ctx.lineTo(-48, 95);
+          ctx.quadraticCurveTo(-64, -30, 0, -125);
+          ctx.closePath();
+          ctx.fill();
+
+          // Nose Cone
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(0, -125);
+          ctx.quadraticCurveTo(34, -78, 38, -48);
+          ctx.lineTo(-38, -48);
+          ctx.quadraticCurveTo(-34, -78, 0, -125);
+          ctx.closePath();
+          ctx.fill();
+
+          // Window
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(0, 8, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+          return c.toDataURL('image/jpeg', 0.92);
+        };
+
+        return {
+          synthwave: makeSynthwave(),
+          geometry: makeGeometry(),
+          space: makeSpace()
+        };
+      }
+
+      /* =========================================================
+         3. LOCAL STORAGE RECORDS MANAGER
+         ========================================================= */
+      const STORAGE_KEY = 'sliding_puzzle_records_v1';
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            3: parsed[3] || { bestMoves: null, bestTime: null },
+            4: parsed[4] || { bestMoves: null, bestTime: null },
+            5: parsed[5] || { bestMoves: null, bestTime: null }
+          };
+        } catch (_) {
+          return {
+            3: { bestMoves: null, bestTime: null },
+            4: { bestMoves: null, bestTime: null },
+            5: { bestMoves: null, bestTime: null }
+          };
+        }
+      }
+
+      function saveRecord(size, moves, seconds) {
+        const records = loadRecords();
+        const rec = records[size] || { bestMoves: null, bestTime: null };
+        let isNewRecord = false;
+
+        if (rec.bestMoves === null || moves < rec.bestMoves) {
+          rec.bestMoves = moves;
+          isNewRecord = true;
+        }
+        if (rec.bestTime === null || seconds < rec.bestTime) {
+          rec.bestTime = seconds;
+          isNewRecord = true;
+        }
+        records[size] = rec;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (_) {}
+        return { rec, isNewRecord };
+      }
+
+      function formatTime(totalSec) {
+        if (totalSec === null || totalSec === undefined) return 'Belum ada';
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      /* =========================================================
+         4. CONFETTI PARTICLE ENGINE
+         ========================================================= */
+      class ConfettiEngine {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.particles = [];
+          this.rafId = null;
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        }
+
+        resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = window.innerWidth * dpr;
+          this.canvas.height = window.innerHeight * dpr;
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        burst() {
+          const colors = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb7185'];
+          const cx = window.innerWidth / 2;
+          const cy = window.innerHeight * 0.42;
+
+          for (let i = 0; i < 110; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 4 + Math.random() * 11;
+            this.particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 4,
+              w: 6 + Math.random() * 6,
+              h: 4 + Math.random() * 5,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.25,
+              color: colors[i % colors.length],
+              life: 1
+            });
+          }
+
+          if (!this.rafId) this.loop();
+        }
+
+        loop() {
+          this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          this.particles = this.particles.filter(p => p.life > 0 && p.y < window.innerHeight + 30);
+
+          for (const p of this.particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.28; // gravity
+            p.vx *= 0.985;
+            p.rot += p.vrot;
+            p.life -= 0.011;
+
+            this.ctx.save();
+            this.ctx.globalAlpha = Math.max(0, p.life);
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate(p.rot);
+            this.ctx.fillStyle = p.color;
+            this.ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            this.ctx.restore();
+          }
+
+          if (this.particles.length > 0) {
+            this.rafId = requestAnimationFrame(() => this.loop());
+          } else {
+            this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            this.rafId = null;
+          }
+        }
+      }
+
+      /* =========================================================
+         5. MAIN SLIDING PUZZLE GAME CONTROLLER
+         ========================================================= */
+      const sound = new SoundEngine();
+      const artAssets = generateBuiltInArt();
+      const confetti = new ConfettiEngine(document.getElementById('confettiCanvas'));
+
+      const state = {
+        size: 4,
+        mode: 'number', // 'number' | 'image'
+        artId: 'synthwave', // 'synthwave' | 'geometry' | 'space' | 'custom'
+        customImage: null,
+        showHints: false,
+        tiles: [],
+        tileEls: new Map(), // tileVal -> DOM Element
+        moves: 0,
+        seconds: 0,
+        timerId: null,
+        hasStarted: false,
+        isWon: false,
+        isMenuOpen: true
+      };
+
+      // DOM References
+      const els = {
+        boardFrame: document.getElementById('boardFrame'),
+        boardGrid: document.getElementById('boardGrid'),
+        peekOverlay: document.getElementById('peekOverlay'),
+        movesDisplay: document.getElementById('movesDisplay'),
+        timerDisplay: document.getElementById('timerDisplay'),
+        menuBtn: document.getElementById('menuBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        muteBtn: document.getElementById('muteBtn'),
+        soundOnIcon: document.getElementById('soundOnIcon'),
+        soundOffIcon: document.getElementById('soundOffIcon'),
+        imageControls: document.getElementById('imageControls'),
+        numberControls: document.getElementById('numberControls'),
+        peekBtn: document.getElementById('peekBtn'),
+        hintNumBtn: document.getElementById('hintNumBtn'),
+        modeBadge: document.getElementById('modeBadge'),
+        inlineBest: document.getElementById('inlineBest'),
+        startOverlay: document.getElementById('startOverlay'),
+        winOverlay: document.getElementById('winOverlay'),
+        sizeSelector: document.getElementById('sizeSelector'),
+        modeSelector: document.getElementById('modeSelector'),
+        artPickerSection: document.getElementById('artPickerSection'),
+        thumbSynthwave: document.getElementById('thumbSynthwave'),
+        thumbGeometry: document.getElementById('thumbGeometry'),
+        thumbSpace: document.getElementById('thumbSpace'),
+        uploadTrigger: document.getElementById('uploadTrigger'),
+        uploadLabel: document.getElementById('uploadLabel'),
+        photoInput: document.getElementById('photoInput'),
+        menuSizeLabel: document.getElementById('menuSizeLabel'),
+        menuBestMoves: document.getElementById('menuBestMoves'),
+        menuBestTime: document.getElementById('menuBestTime'),
+        startGameBtn: document.getElementById('startGameBtn'),
+        winModeDesc: document.getElementById('winModeDesc'),
+        newRecordBadge: document.getElementById('newRecordBadge'),
+        winMoves: document.getElementById('winMoves'),
+        winTime: document.getElementById('winTime'),
+        winSizeLabel: document.getElementById('winSizeLabel'),
+        winBestMoves: document.getElementById('winBestMoves'),
+        winBestTime: document.getElementById('winBestTime'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+        changeModeBtn: document.getElementById('changeModeBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+      }
+
+      // Apply built-in art thumbnails
+      els.thumbSynthwave.style.backgroundImage = `url(${artAssets.synthwave})`;
+      els.thumbGeometry.style.backgroundImage = `url(${artAssets.geometry})`;
+      els.thumbSpace.style.backgroundImage = `url(${artAssets.space})`;
+
+      function getActiveImageUrl() {
+        if (state.artId === 'custom' && state.customImage) return state.customImage;
+        return artAssets[state.artId] || artAssets.synthwave;
+      }
+
+      function updateMuteUI() {
+        els.muteBtn.classList.toggle('muted', sound.muted);
+        els.soundOnIcon.classList.toggle('hidden', sound.muted);
+        els.soundOffIcon.classList.toggle('hidden', !sound.muted);
+      }
+
+      function updateMenuRecords() {
+        const records = loadRecords();
+        const rec = records[state.size];
+        const label = `${state.size}×${state.size}`;
+        els.menuSizeLabel.textContent = label;
+        els.menuBestMoves.textContent = rec.bestMoves !== null ? `${rec.bestMoves} langkah` : 'Belum ada';
+        els.menuBestTime.textContent = rec.bestTime !== null ? formatTime(rec.bestTime) : 'Belum ada';
+
+        els.modeBadge.textContent = `${label} ${state.mode === 'number' ? 'Angka Neon' : 'Gambar'}`;
+        els.inlineBest.textContent = rec.bestMoves !== null
+          ? `${rec.bestMoves} lkg • ${formatTime(rec.bestTime)}`
+          : 'Belum ada';
+      }
+
+      /* =========================================================
+         SOLVABILITY & SHUFFLE ALGORITHM (100% SOLVABLE)
+         ========================================================= */
+      function isSolvedArray(arr) {
+        for (let i = 0; i < arr.length - 1; i++) {
+          if (arr[i] !== i + 1) return false;
+        }
+        return arr[arr.length - 1] === 0;
+      }
+
+      // Validasi matematis jumlah inversi (sebagai pengaman ganda)
+      function isSolvable(arr, size) {
+        let inversions = 0;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] === 0) continue;
+          for (let j = i + 1; j < arr.length; j++) {
+            if (arr[j] !== 0 && arr[i] > arr[j]) inversions++;
+          }
+        }
+        if (size % 2 === 1) {
+          return inversions % 2 === 0;
+        } else {
+          const emptyIdx = arr.indexOf(0);
+          const emptyRowFromBottom = size - Math.floor(emptyIdx / size);
+          return (emptyRowFromBottom % 2 === 0) ? (inversions % 2 === 1) : (inversions % 2 === 0);
+        }
+      }
+
+      // Acak dengan simulasi langkah mundur dari kondisi terurut (dijamin 100% bisa diselesaikan)
+      function generateSolvableBoard(size) {
+        const total = size * size;
+        const arr = [];
+        for (let i = 1; i < total; i++) arr.push(i);
+        arr.push(0);
+
+        let emptyIdx = total - 1;
+        let prevEmptyIdx = -1;
+        const steps = size * size * 36;
+
+        for (let s = 0; s < steps; s++) {
+          const er = Math.floor(emptyIdx / size);
+          const ec = emptyIdx % size;
+          const neighbors = [];
+
+          if (er > 0) neighbors.push(emptyIdx - size);
+          if (er < size - 1) neighbors.push(emptyIdx + size);
+          if (ec > 0) neighbors.push(emptyIdx - 1);
+          if (ec < size - 1) neighbors.push(emptyIdx + 1);
+
+          // Hindari langsung kembali ke posisi sebelumnya agar acakan menyebar jauh
+          const valid = neighbors.filter(n => n !== prevEmptyIdx);
+          const pick = valid[Math.floor(Math.random() * valid.length)];
+
+          arr[emptyIdx] = arr[pick];
+          arr[pick] = 0;
+          prevEmptyIdx = emptyIdx;
+          emptyIdx = pick;
+        }
+
+        // Pastikan tidak kebetulan sudah selesai & terverifikasi solvable
+        if (isSolvedArray(arr) || !isSolvable(arr, size)) {
+          return generateSolvableBoard(size);
+        }
+        return arr;
+      }
+
+      /* =========================================================
+         BOARD RENDERING & SMOOTH TILE TRANSFORMS
+         ========================================================= */
+      function getTileGradientColors(val, totalTiles) {
+        const ratio = (val - 1) / Math.max(1, totalTiles - 1);
+        const hue1 = Math.round(205 + ratio * 75); // Cyan -> Indigo -> Violet
+        const hue2 = Math.round(hue1 + 18);
+        return [
+          `hsl(${hue1}, 72%, 34%)`,
+          `hsl(${hue2}, 68%, 24%)`
+        ];
+      }
+
+      function buildBoardDOM() {
+        const n = state.size;
+        const total = n * n;
+        els.boardGrid.innerHTML = '';
+        state.tileEls.clear();
+
+        els.boardGrid.classList.toggle('mode-number', state.mode === 'number');
+        els.boardGrid.classList.toggle('mode-image', state.mode === 'image');
+        els.boardGrid.classList.toggle('show-hints', state.showHints);
+
+        els.imageControls.classList.toggle('hidden', state.mode !== 'image');
+        els.numberControls.classList.toggle('hidden', state.mode !== 'number');
+
+        const imgUrl = getActiveImageUrl();
+        els.peekOverlay.style.backgroundImage = `url(${imgUrl})`;
+
+        const tilePct = 100 / n;
+        const fontSize = n === 3 ? 'clamp(30px, 10vw, 56px)' : (n === 4 ? 'clamp(22px, 7.2vw, 42px)' : 'clamp(17px, 5.4vw, 32px)');
+
+        for (let val = 1; val < total; val++) {
+          const tile = document.createElement('div');
+          tile.className = 'tile no-anim';
+          tile.style.width = `${tilePct}%`;
+          tile.style.height = `${tilePct}%`;
+          tile.dataset.val = String(val);
+
+          const inner = document.createElement('div');
+          inner.className = 'tile-inner';
+
+          if (state.mode === 'number') {
+            const [c1, c2] = getTileGradientColors(val, total - 1);
+            inner.style.setProperty('--tile-c1', c1);
+            inner.style.setProperty('--tile-c2', c2);
+          } else {
+            const solvedIdx = val - 1;
+            const sr = Math.floor(solvedIdx / n);
+            const sc = solvedIdx % n;
+            const posX = (sc / (n - 1)) * 100;
+            const posY = (sr / (n - 1)) * 100;
+            inner.style.backgroundImage = `url(${imgUrl})`;
+            inner.style.backgroundSize = `${n * 100}% ${n * 100}%`;
+            inner.style.backgroundPosition = `${posX}% ${posY}%`;
+          }
+
+          const num = document.createElement('span');
+          num.className = 'tile-num';
+          num.textContent = String(val);
+          if (state.mode === 'number') {
+            num.style.fontSize = fontSize;
+          }
+
+          inner.appendChild(num);
+          tile.appendChild(inner);
+          els.boardGrid.appendChild(tile);
+          state.tileEls.set(val, tile);
+        }
+
+        renderPositions(true);
+
+        // Aktifkan kembali transisi halus setelah frame pertama
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            state.tileEls.forEach(el => el.classList.remove('no-anim'));
+          });
+        });
+      }
+
+      function renderPositions(skipSound = false) {
+        const n = state.size;
+        for (let idx = 0; idx < state.tiles.length; idx++) {
+          const val = state.tiles[idx];
+          if (val === 0) continue;
+          const tileEl = state.tileEls.get(val);
+          if (!tileEl) continue;
+
+          const row = Math.floor(idx / n);
+          const col = idx % n;
+          tileEl.style.transform = `translate3d(${col * 100}%, ${row * 100}%, 0)`;
+
+          const isCorrect = (val === idx + 1);
+          const wasCorrect = tileEl.classList.contains('is-correct');
+          tileEl.classList.toggle('is-correct', isCorrect);
+
+          if (!skipSound && isCorrect && !wasCorrect) {
+            sound.playCorrect();
+          }
+        }
+      }
+
+      /* =========================================================
+         GAMEPLAY LOGIC (SINGLE & MULTI-TILE SLIDE)
+         ========================================================= */
+      function stopTimer() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timerId = setInterval(() => {
+          state.seconds++;
+          els.timerDisplay.textContent = formatTime(state.seconds);
+        }, 1000);
+      }
+
+      function startNewGame() {
+        stopTimer();
+        state.moves = 0;
+        state.seconds = 0;
+        state.hasStarted = false;
+        state.isWon = false;
+        state.isMenuOpen = false;
+
+        els.movesDisplay.textContent = '0';
+        els.timerDisplay.textContent = '00:00';
+        els.startOverlay.classList.remove('visible');
+        els.winOverlay.classList.remove('visible');
+
+        state.tiles = generateSolvableBoard(state.size);
+        buildBoardDOM();
+        updateMenuRecords();
+      }
+
+      function moveTileAt(tileVal) {
+        if (state.isWon || state.isMenuOpen) return false;
+        const n = state.size;
+        const tileIdx = state.tiles.indexOf(tileVal);
+        const emptyIdx = state.tiles.indexOf(0);
+        if (tileIdx === -1 || emptyIdx === -1) return false;
+
+        const tr = Math.floor(tileIdx / n);
+        const tc = tileIdx % n;
+        const er = Math.floor(emptyIdx / n);
+        const ec = emptyIdx % n;
+
+        // Harus sejajar dalam 1 baris atau 1 kolom dengan ruang kosong
+        if (tr !== er && tc !== ec) return false;
+
+        let movedCount = 0;
+
+        if (tr === er) {
+          // Geser horizontal (1 atau multi-ubin sekaligus)
+          const step = tc < ec ? -1 : 1;
+          let curr = emptyIdx;
+          while (curr !== tileIdx) {
+            const next = curr + step;
+            state.tiles[curr] = state.tiles[next];
+            curr = next;
+            movedCount++;
+          }
+          state.tiles[tileIdx] = 0;
+        } else {
+          // Geser vertikal (1 atau multi-ubin sekaligus)
+          const step = tr < er ? -n : n;
+          let curr = emptyIdx;
+          while (curr !== tileIdx) {
+            const next = curr + step;
+            state.tiles[curr] = state.tiles[next];
+            curr = next;
+            movedCount++;
+          }
+          state.tiles[tileIdx] = 0;
+        }
+
+        if (!state.hasStarted) {
+          state.hasStarted = true;
+          startTimer();
+        }
+
+        state.moves += movedCount;
+        els.movesDisplay.textContent = String(state.moves);
+
+        sound.playSlide(movedCount);
+        renderPositions(false);
+
+        if (isSolvedArray(state.tiles)) {
+          handleWin();
+        }
+        return true;
+      }
+
+      // Menggeser 1 ubin yang bersebelahan ke arah tertentu ('up' | 'down' | 'left' | 'right')
+      function slideInDirection(dir) {
+        if (state.isWon || state.isMenuOpen) return false;
+        const n = state.size;
+        const emptyIdx = state.tiles.indexOf(0);
+        const er = Math.floor(emptyIdx / n);
+        const ec = emptyIdx % n;
+
+        let targetR = er;
+        let targetC = ec;
+        if (dir === 'up') targetR = er + 1;
+        else if (dir === 'down') targetR = er - 1;
+        else if (dir === 'left') targetC = ec + 1;
+        else if (dir === 'right') targetC = ec - 1;
+
+        if (targetR < 0 || targetR >= n || targetC < 0 || targetC >= n) return false;
+        const tileVal = state.tiles[targetR * n + targetC];
+        return moveTileAt(tileVal);
+      }
+
+      function handleWin() {
+        state.isWon = true;
+        stopTimer();
+        sound.playWin();
+        confetti.burst();
+
+        const { rec, isNewRecord } = saveRecord(state.size, state.moves, state.seconds);
+        updateMenuRecords();
+
+        const label = `${state.size}×${state.size}`;
+        els.winModeDesc.textContent = `Mode ${label} ${state.mode === 'number' ? 'Angka Neon' : 'Gambar'}`;
+        els.winMoves.textContent = String(state.moves);
+        els.winTime.textContent = formatTime(state.seconds);
+        els.winSizeLabel.textContent = label;
+        els.winBestMoves.textContent = `${rec.bestMoves} langkah`;
+        els.winBestTime.textContent = formatTime(rec.bestTime);
+        els.newRecordBadge.classList.toggle('hidden', !isNewRecord);
+
+        setTimeout(() => {
+          els.winOverlay.classList.add('visible');
+        }, 420);
+      }
+
+      /* =========================================================
+         TOUCH, SWIPE, CLICK & KEYBOARD CONTROLS
+         ========================================================= */
+      let pointerStart = null;
+
+      els.boardGrid.addEventListener('pointerdown', (e) => {
+        if (state.isWon || state.isMenuOpen) return;
+        const tileEl = e.target.closest('.tile');
+        pointerStart = {
+          x: e.clientX,
+          y: e.clientY,
+          val: tileEl ? Number(tileEl.dataset.val) : null
+        };
+      });
+
+      els.boardGrid.addEventListener('pointerup', (e) => {
+        if (!pointerStart) return;
+        const dx = e.clientX - pointerStart.x;
+        const dy = e.clientY - pointerStart.y;
+        const dist = Math.hypot(dx, dy);
+        const startVal = pointerStart.val;
+        pointerStart = null;
+
+        // Jika swipe (geser jari > 20px)
+        if (dist > 20) {
+          const dir = Math.abs(dx) > Math.abs(dy)
+            ? (dx > 0 ? 'right' : 'left')
+            : (dy > 0 ? 'down' : 'up');
+
+          // Jika jari mulai di atas ubin yang sejajar dengan ruang kosong ke arah swipe
+          if (startVal !== null) {
+            const n = state.size;
+            const ti = state.tiles.indexOf(startVal);
+            const ei = state.tiles.indexOf(0);
+            const tr = Math.floor(ti / n), tc = ti % n;
+            const er = Math.floor(ei / n), ec = ei % n;
+
+            const alignedInDir =
+              (dir === 'right' && tr === er && tc < ec) ||
+              (dir === 'left' && tr === er && tc > ec) ||
+              (dir === 'down' && tc === ec && tr < er) ||
+              (dir === 'up' && tc === ec && tr > er);
+
+            if (alignedInDir) {
+              moveTileAt(startVal);
+              return;
+            }
+          }
+          // Fallback: geser ubin yang langsung bersebelahan dengan ruang kosong
+          slideInDirection(dir);
+        } else if (startVal !== null) {
+          // Tap / Klik langsung pada ubin
+          moveTileAt(startVal);
+        }
+      });
+
+      els.boardGrid.addEventListener('pointercancel', () => {
+        pointerStart = null;
+      });
+
+      // Desktop Keyboard: Arrow Keys & W-A-S-D
+      window.addEventListener('keydown', (e) => {
+        if (state.isWon || state.isMenuOpen) return;
+        const map = {
+          ArrowUp: 'up', w: 'up', W: 'up',
+          ArrowDown: 'down', s: 'down', S: 'down',
+          ArrowLeft: 'left', a: 'left', A: 'left',
+          ArrowRight: 'right', d: 'right', D: 'right'
+        };
+        const dir = map[e.key];
+        if (dir) {
+          e.preventDefault();
+          slideInDirection(dir);
+        }
+      });
+
+      /* =========================================================
+         PEEK ORIGINAL IMAGE (PRESS & HOLD) + HINT NUMBERS
+         ========================================================= */
+      function setPeekActive(active) {
+        els.peekOverlay.classList.toggle('active', active);
+        els.peekBtn.classList.toggle('pressed', active);
+      }
+
+      els.peekBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.playClick();
+        setPeekActive(true);
+      });
+      window.addEventListener('pointerup', () => setPeekActive(false));
+      window.addEventListener('pointercancel', () => setPeekActive(false));
+      els.peekBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      els.hintNumBtn.addEventListener('click', () => {
+        sound.playClick();
+        state.showHints = !state.showHints;
+        els.boardGrid.classList.toggle('show-hints', state.showHints);
+        els.hintNumBtn.classList.toggle('active-toggle', state.showHints);
+      });
+
+      /* =========================================================
+         HUD & MENU INTERACTIONS + LOCAL PHOTO UPLOAD
+         ========================================================= */
+      els.menuBtn.addEventListener('click', () => {
+        sound.playClick();
+        stopTimer();
+        state.isMenuOpen = true;
+        updateMenuRecords();
+        els.startOverlay.classList.add('visible');
+      });
+
+      els.restartBtn.addEventListener('click', () => {
+        sound.playClick();
+        startNewGame();
+        showToast('Papan diacak ulang!');
+      });
+
+      els.muteBtn.addEventListener('click', () => {
+        sound.toggleMute();
+        updateMuteUI();
+      });
+
+      // Size Selector
+      els.sizeSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('.choice-btn');
+        if (!btn) return;
+        sound.playClick();
+        state.size = Number(btn.dataset.size);
+        els.sizeSelector.querySelectorAll('.choice-btn').forEach(b => b.classList.toggle('selected', b === btn));
+        updateMenuRecords();
+      });
+
+      // Mode Selector
+      els.modeSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('.choice-btn');
+        if (!btn) return;
+        sound.playClick();
+        state.mode = btn.dataset.mode;
+        els.modeSelector.querySelectorAll('.choice-btn').forEach(b => b.classList.toggle('selected', b === btn));
+        els.artPickerSection.classList.toggle('hidden', state.mode !== 'image');
+      });
+
+      // Built-in Art & Custom Photo Picker
+      function selectArtThumb(artId) {
+        state.artId = artId;
+        els.artPickerSection.querySelectorAll('.art-thumb').forEach(t => {
+          t.classList.toggle('selected', t.dataset.art === artId);
+        });
+      }
+
+      els.artPickerSection.addEventListener('click', (e) => {
+        const thumb = e.target.closest('.art-thumb');
+        if (!thumb) return;
+        sound.playClick();
+        const art = thumb.dataset.art;
+        if (art === 'custom') {
+          els.photoInput.click();
+        } else {
+          selectArtThumb(art);
+        }
+      });
+
+      // Proses Foto Lokal via FileReader + Canvas (Auto Center-Crop Persegi)
+      els.photoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          showToast('Pilih file gambar yang valid.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const targetSize = 900;
+              const canvas = document.createElement('canvas');
+              canvas.width = targetSize;
+              canvas.height = targetSize;
+              const ctx = canvas.getContext('2d');
+
+              // Potong persegi tepat di tengah agar foto tidak gepeng
+              const side = Math.min(img.width, img.height);
+              const sx = (img.width - side) / 2;
+              const sy = (img.height - side) / 2;
+
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+              state.customImage = canvas.toDataURL('image/jpeg', 0.9);
+
+              els.uploadTrigger.style.backgroundImage = `url(${state.customImage})`;
+              els.uploadTrigger.style.borderStyle = 'solid';
+              els.uploadTrigger.innerHTML = '<span class="art-thumb-label">Foto Kamu</span>';
+              selectArtThumb('custom');
+              showToast('Foto berhasil dimuat!');
+            } catch (_) {
+              showToast('Gagal memproses gambar.');
+            }
+          };
+          img.onerror = () => showToast('Gambar tidak dapat dibaca.');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      // Start & Win Overlay Buttons
+      els.startGameBtn.addEventListener('click', () => {
+        sound.playClick();
+        startNewGame();
+      });
+
+      els.playAgainBtn.addEventListener('click', () => {
+        sound.playClick();
+        startNewGame();
+      });
+
+      els.changeModeBtn.addEventListener('click', () => {
+        sound.playClick();
+        els.winOverlay.classList.remove('visible');
+        state.isMenuOpen = true;
+        updateMenuRecords();
+        els.startOverlay.classList.add('visible');
+      });
+
+      /* =========================================================
+         INITIALIZE APP ON LOAD
+         ========================================================= */
+      updateMuteUI();
+      updateMenuRecords();
+      // Siapkan papan latar belakang di balik Start Menu agar langsung terlihat rapi
+      state.tiles = generateSolvableBoard(state.size);
+      buildBoardDOM();
+    })();
+  </script>
+</body>
+</html>

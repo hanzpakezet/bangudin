@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Kuis Cepat — Trivia Indonesia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (NEON DARK MODE — MOBILE FIRST)
+       ========================================================================== */
+    :root {
+      --bg-deep: #060913;
+      --bg-card: rgba(15, 23, 42, 0.88);
+      --bg-card-solid: #0f172a;
+      --bg-btn: rgba(30, 41, 59, 0.85);
+      --bg-btn-hover: rgba(51, 65, 85, 0.95);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+
+      --neon-cyan: #00f0ff;
+      --neon-blue: #3b82f6;
+      --neon-purple: #a855f7;
+      --neon-green: #10b981;
+      --neon-green-glow: rgba(16, 185, 129, 0.45);
+      --neon-yellow: #facc15;
+      --neon-red: #ff2e63;
+      --neon-red-glow: rgba(255, 46, 99, 0.45);
+      --neon-orange: #fb923c;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Neon Background Glow */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.12), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.14), transparent 48%),
+        linear-gradient(180deg, #060913 0%, #0b1120 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Particle Canvas Overlay */
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Floating Score Layer */
+    #floatingLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
+    }
+
+    /* Main App Shell: Strictly 100dvh, Zero Scroll */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 560px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 6px) 12px env(safe-area-inset-bottom, 4px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Screen Management */
+    .screen {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+      animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ==========================================================================
+       2. START MENU SCREEN
+       ========================================================================== */
+    .start-screen {
+      justify-content: space-evenly;
+      gap: 10px;
+      padding: 6px 0 4px;
+    }
+
+    .brand-header {
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--neon-cyan);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .brand-title {
+      font-size: clamp(1.75rem, 6.5vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 10%, var(--neon-cyan) 60%, var(--neon-purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.25));
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      font-size: clamp(0.78rem, 3vw, 0.9rem);
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Record Strip */
+    .record-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .record-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(8px);
+    }
+
+    .record-label {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .record-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--neon-cyan);
+    }
+
+    .record-value.streak {
+      color: var(--neon-orange);
+    }
+
+    /* Category Section */
+    .category-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+      justify-content: center;
+    }
+
+    .section-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .cat-btn {
+      position: relative;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: clamp(10px, 2.2dvh, 16px) 12px;
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      overflow: hidden;
+    }
+
+    .cat-btn:hover, .cat-btn:focus-visible {
+      border-color: var(--neon-cyan);
+      background: rgba(20, 32, 58, 0.95);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+      outline: none;
+    }
+
+    .cat-btn:active {
+      transform: scale(0.97);
+    }
+
+    .cat-btn.featured {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(168, 85, 247, 0.18));
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 4px 20px rgba(0, 240, 255, 0.12);
+      padding: clamp(12px, 2.4dvh, 18px) 14px;
+    }
+
+    .cat-btn.featured:hover {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.3);
+    }
+
+    .cat-icon {
+      font-size: clamp(1.25rem, 4vw, 1.55rem);
+      line-height: 1;
+    }
+
+    .cat-name {
+      font-size: clamp(0.85rem, 3.3vw, 0.98rem);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .cat-meta {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .cat-arrow {
+      font-size: 1.15rem;
+      color: var(--neon-cyan);
+      font-weight: 800;
+    }
+
+    .start-tips {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .start-tips span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ==========================================================================
+       3. GAME SCREEN (MOBILE-FIRST DOMINANT QUESTION & ANSWERS)
+       ========================================================================== */
+    .game-screen {
+      gap: clamp(6px, 1.2dvh, 10px);
+      padding-top: 4px;
+      padding-bottom: 2px;
+    }
+
+    /* Compact Single-Row Top HUD */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      flex-shrink: 0;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-score {
+      display: flex;
+      flex-direction: column;
+      min-width: 64px;
+    }
+
+    .hud-score-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .hud-score-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .hud-lives {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 1.05rem;
+    }
+
+    .heart {
+      display: inline-block;
+      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .heart.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.8);
+    }
+
+    .heart.breaking {
+      animation: heartBreak 0.45s ease;
+    }
+
+    @keyframes heartBreak {
+      0% { transform: scale(1.3); }
+      40% { transform: scale(0.7) rotate(-12deg); }
+      70% { transform: scale(1.05) rotate(8deg); }
+      100% { transform: scale(0.8); opacity: 0.22; }
+    }
+
+    .hud-streak {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(251, 146, 60, 0.12);
+      border: 1px solid rgba(251, 146, 60, 0.35);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--neon-orange);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-streak.hot {
+      background: rgba(251, 146, 60, 0.22);
+      border-color: var(--neon-orange);
+      box-shadow: 0 0 12px rgba(251, 146, 60, 0.35);
+    }
+
+    .hud-streak.pop {
+      animation: streakPop 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes streakPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .multiplier-tag {
+      background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+      color: #060913;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 6px;
+      margin-left: 2px;
+      display: none;
+    }
+
+    .multiplier-tag.visible {
+      display: inline-block;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Prominent Horizontal Timer Bar */
+    .timer-wrapper {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-track {
+      flex: 1;
+      height: 11px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00c6ff, var(--neon-cyan));
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.55);
+      transform-origin: left center;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .timer-fill.warning {
+      background: linear-gradient(90deg, #f59e0b, var(--neon-yellow));
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+    }
+
+    .timer-fill.danger {
+      background: linear-gradient(90deg, #dc2626, var(--neon-red));
+      box-shadow: 0 0 14px rgba(255, 46, 99, 0.75);
+      animation: dangerFlash 0.45s ease-in-out infinite alternate;
+    }
+
+    .timer-fill.boosted {
+      background: linear-gradient(90deg, #38bdf8, #e0f2fe);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
+    }
+
+    @keyframes dangerFlash {
+      from { opacity: 1; }
+      to { opacity: 0.48; }
+    }
+
+    .timer-num {
+      min-width: 34px;
+      text-align: right;
+      font-size: 0.85rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--neon-cyan);
+    }
+
+    .timer-num.warning { color: var(--neon-yellow); }
+    .timer-num.danger { color: var(--neon-red); }
+
+    /* Dominant Question Card */
+    .question-card {
+      flex: 1.05;
+      min-height: 0;
+      background: linear-gradient(165deg, rgba(19, 30, 56, 0.92) 0%, rgba(12, 19, 36, 0.96) 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.28);
+      border-radius: var(--radius-lg);
+      padding: clamp(12px, 2.2dvh, 22px) clamp(14px, 4vw, 22px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .question-card.shake {
+      animation: shakeAnim 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      border-color: var(--neon-red);
+      box-shadow: 0 0 24px var(--neon-red-glow);
+    }
+
+    .q-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      margin-bottom: 6px;
+    }
+
+    .q-cat-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .q-progress {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .q-text-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 0;
+    }
+
+    .q-text {
+      font-size: clamp(1.08rem, 4.4vw, 1.42rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.32;
+      letter-spacing: -0.01em;
+    }
+
+    /* Dominant 4 Answer Buttons (Thumb-First Mobile Grid) */
+    .options-grid {
+      flex: 1.55;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(4, 1fr);
+      gap: clamp(7px, 1.3dvh, 11px);
+    }
+
+    @media (min-width: 600px) and (min-height: 540px) {
+      .options-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .opt-btn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      background: var(--bg-btn);
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.25s ease;
+      overflow: hidden;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: var(--bg-btn-hover);
+      border-color: rgba(0, 240, 255, 0.65);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.16);
+    }
+
+    .opt-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .opt-letter {
+      flex-shrink: 0;
+      width: clamp(32px, 8vw, 38px);
+      height: clamp(32px, 8vw, 38px);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      color: var(--neon-cyan);
+      font-size: clamp(0.85rem, 3.4vw, 1rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .opt-label {
+      flex: 1;
+      font-size: clamp(0.95rem, 3.8vw, 1.12rem);
+      font-weight: 700;
+      line-height: 1.22;
+      color: #f8fafc;
+    }
+
+    /* Feedback States */
+    .opt-btn.correct {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--neon-green);
+      box-shadow: 0 0 22px var(--neon-green-glow), inset 0 0 12px rgba(16, 185, 129, 0.2);
+    }
+
+    .opt-btn.correct .opt-letter {
+      background: var(--neon-green);
+      border-color: var(--neon-green);
+      color: #042f2e;
+    }
+
+    .opt-btn.wrong {
+      background: rgba(255, 46, 99, 0.22);
+      border-color: var(--neon-red);
+      box-shadow: 0 0 22px var(--neon-red-glow);
+      animation: shakeAnim 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .opt-btn.wrong .opt-letter {
+      background: var(--neon-red);
+      border-color: var(--neon-red);
+      color: #ffffff;
+    }
+
+    .opt-btn.eliminated {
+      opacity: 0.18;
+      transform: scale(0.97);
+      pointer-events: none;
+      border-style: dashed;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* Compact Lifeline Bar */
+    .lifeline-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lifeline-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: clamp(38px, 5.2dvh, 44px);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(59, 130, 246, 0.14));
+      color: #e9d5ff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .lifeline-btn:hover:not(:disabled) {
+      border-color: var(--neon-purple);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
+    }
+
+    .lifeline-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .lifeline-btn:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+      filter: grayscale(0.8);
+      border-color: var(--border-subtle);
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    .lifeline-badge {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--neon-cyan);
+    }
+
+    /* ==========================================================================
+       4. RESULT / GAME OVER SCREEN
+       ========================================================================== */
+    .result-screen {
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .result-card {
+      background: var(--bg-card);
+      border: 1.5px solid rgba(0, 240, 255, 0.3);
+      border-radius: var(--radius-lg);
+      padding: clamp(16px, 3dvh, 26px) 18px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 2dvh, 16px);
+    }
+
+    .result-emoji {
+      font-size: clamp(2.2rem, 8vw, 3rem);
+      line-height: 1;
+    }
+
+    .result-title {
+      font-size: clamp(1.35rem, 5.5vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .new-record-badge {
+      display: none;
+      align-self: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #facc15, #fb923c);
+      color: #060913;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+    }
+
+    .new-record-badge.visible {
+      display: inline-block;
+      animation: streakPop 0.5s ease;
+    }
+
+    .final-score-box {
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .final-score-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .final-score-value {
+      font-size: clamp(2rem, 9vw, 2.75rem);
+      font-weight: 800;
+      color: var(--neon-cyan);
+      line-height: 1.1;
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.35);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+    }
+
+    .stat-tile-label {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .stat-tile-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary {
+      height: 48px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue));
+      color: #060913;
+      box-shadow: 0 4px 18px rgba(0, 240, 255, 0.32);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .btn-primary:active, .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       5. FLOATING POINTS ANIMATION
+       ========================================================================== */
+    .floating-point {
+      position: fixed;
+      font-weight: 800;
+      font-size: 1.1rem;
+      pointer-events: none;
+      text-align: center;
+      white-space: nowrap;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      animation: floatUpFade 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .floating-point.positive {
+      color: #34d399;
+    }
+
+    .floating-point.bonus {
+      font-size: 0.85rem;
+      color: var(--neon-yellow);
+    }
+
+    .floating-point.negative {
+      color: var(--neon-red);
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
+      18% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -68px) scale(0.95); }
+    }
+
+    /* ==========================================================================
+       6. ULTRA-THIN FOOTER
+       ========================================================================== */
+    .app-footer {
+      flex-shrink: 0;
+      text-align: center;
+      padding: 4px 0 2px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .app-footer a {
+      color: var(--neon-cyan);
+      text-decoration: none;
+      font-weight: 700;
+      transition: opacity 0.15s ease;
+    }
+
+    .app-footer a:hover {
+      opacity: 0.85;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen Particle Canvas (Non-blocking) -->
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Score Feedback Layer -->
+  <div id="floatingLayer" aria-hidden="true"></div>
+
+  <!-- Main Single-Screen 100dvh App Container -->
+  <div class="app-shell">
+
+    <!-- ==================== START MENU SCREEN ==================== -->
+    <main id="startScreen" class="screen start-screen active" aria-label="Menu Utama">
+      <header class="brand-header">
+        <div class="brand-badge">⚡ Trivia Cepat Indonesia</div>
+        <h1 class="brand-title">KUIS CEPAT</h1>
+        <p class="brand-subtitle">Jawab cepat, raih streak, pecahkan rekormu!</p>
+      </header>
+
+      <section class="record-strip" aria-label="Rekor Pribadi">
+        <div class="record-pill">
+          <span class="record-label">🏆 Rekor Skor</span>
+          <span id="menuHighScore" class="record-value">0</span>
+        </div>
+        <div class="record-pill">
+          <span class="record-label">🔥 Best Streak</span>
+          <span id="menuBestStreak" class="record-value streak">0</span>
+        </div>
+      </section>
+
+      <section class="category-section" aria-label="Pilih Kategori">
+        <div class="section-label">
+          <span>Pilih Kategori</span>
+          <button id="menuMuteBtn" class="icon-btn" type="button" title="Suara" aria-label="Toggle Suara">🔊</button>
+        </div>
+
+        <div class="category-grid">
+          <button class="cat-btn featured" type="button" data-category="campuran">
+            <div>
+              <div class="cat-name">🌟 Semua Kategori (Campuran)</div>
+              <div class="cat-meta">20 soal acak dari seluruh 80 bank soal</div>
+            </div>
+            <span class="cat-arrow">→</span>
+          </button>
+
+          <button class="cat-btn" type="button" data-category="umum">
+            <span class="cat-icon">🌍</span>
+            <span class="cat-name">Pengetahuan Umum</span>
+            <span class="cat-meta">20 Soal</span>
+          </button>
+
+          <button class="cat-btn" type="button" data-category="sains">
+            <span class="cat-icon">🔬</span>
+            <span class="cat-name">Sains &amp; Teknologi</span>
+            <span class="cat-meta">20 Soal</span>
+          </button>
+
+          <button class="cat-btn" type="button" data-category="geografi">
+            <span class="cat-icon">🗺️</span>
+            <span class="cat-name">Geografi &amp; Sejarah</span>
+            <span class="cat-meta">20 Soal</span>
+          </button>
+
+          <button class="cat-btn" type="button" data-category="budaya">
+            <span class="cat-icon">🎭</span>
+            <span class="cat-name">Budaya &amp; Nusantara</span>
+            <span class="cat-meta">20 Soal</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="start-tips">
+        <span>⏱️ 12 detik/soal</span>
+        <span>❤️ 3 Nyawa</span>
+        <span>⌨️ Keyboard 1-4 / A-D</span>
+      </div>
+    </main>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="gameScreen" class="screen game-screen" aria-label="Arena Kuis">
+      <!-- Compact Single-Row Top HUD -->
+      <header class="top-hud">
+        <div class="hud-score">
+          <span class="hud-score-label">Skor</span>
+          <span id="hudScore" class="hud-score-val">0</span>
+        </div>
+
+        <div id="hudLives" class="hud-lives" aria-label="Sisa Nyawa">
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+        </div>
+
+        <div id="hudStreakBox" class="hud-streak" aria-label="Streak">
+          <span>🔥</span>
+          <span id="hudStreak">0</span>
+          <span id="hudMultiplier" class="multiplier-tag">x2</span>
+        </div>
+
+        <div class="hud-actions">
+          <button id="gameMuteBtn" class="icon-btn" type="button" title="Suara" aria-label="Toggle Suara">🔊</button>
+          <button id="quitBtn" class="icon-btn" type="button" title="Menu Utama" aria-label="Kembali ke Menu">✕</button>
+        </div>
+      </header>
+
+      <!-- Prominent Horizontal Timer Bar -->
+      <div class="timer-wrapper" aria-label="Sisa Waktu">
+        <div class="timer-track">
+          <div id="timerFill" class="timer-fill"></div>
+        </div>
+        <span id="timerNum" class="timer-num">12s</span>
+      </div>
+
+      <!-- Dominant Question Card -->
+      <article id="questionCard" class="question-card">
+        <div class="q-meta-row">
+          <span id="qCategoryBadge" class="q-cat-badge">Kategori</span>
+          <span id="qProgress" class="q-progress">Soal 1/20</span>
+        </div>
+        <div class="q-text-wrap">
+          <h2 id="qText" class="q-text">Memuat pertanyaan...</h2>
+        </div>
+      </article>
+
+      <!-- Dominant 4 Thumb-Friendly Answer Buttons -->
+      <div id="optionsGrid" class="options-grid" role="group" aria-label="Pilihan Jawaban">
+        <button class="opt-btn" type="button" data-index="0">
+          <span class="opt-letter">A</span>
+          <span class="opt-label">Pilihan A</span>
+        </button>
+        <button class="opt-btn" type="button" data-index="1">
+          <span class="opt-letter">B</span>
+          <span class="opt-label">Pilihan B</span>
+        </button>
+        <button class="opt-btn" type="button" data-index="2">
+          <span class="opt-letter">C</span>
+          <span class="opt-label">Pilihan C</span>
+        </button>
+        <button class="opt-btn" type="button" data-index="3">
+          <span class="opt-letter">D</span>
+          <span class="opt-label">Pilihan D</span>
+        </button>
+      </div>
+
+      <!-- Compact Lifeline Controls -->
+      <div class="lifeline-bar" aria-label="Bantuan">
+        <button id="btn5050" class="lifeline-btn" type="button">
+          <span>✂️ 50:50</span>
+          <span class="lifeline-badge">1x</span>
+        </button>
+        <button id="btnAddTime" class="lifeline-btn" type="button">
+          <span>❄️ +5 Detik</span>
+          <span class="lifeline-badge">1x</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== RESULT / GAME OVER SCREEN ==================== -->
+    <section id="resultScreen" class="screen result-screen" aria-label="Hasil Permainan">
+      <div class="result-card">
+        <div id="resultEmoji" class="result-emoji">🏆</div>
+        <h2 id="resultTitle" class="result-title">Permainan Selesai!</h2>
+        <span id="newRecordBadge" class="new-record-badge">✨ Rekor Baru! ✨</span>
+
+        <div class="final-score-box">
+          <div class="final-score-label">Skor Akhir</div>
+          <div id="resFinalScore" class="final-score-value">0</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-tile-label">Total Benar</div>
+            <div id="resCorrect" class="stat-tile-val">0 / 20</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Akurasi</div>
+            <div id="resAccuracy" class="stat-tile-val">0%</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Streak Tertinggi</div>
+            <div id="resBestStreak" class="stat-tile-val">🔥 0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Rekor Terbaik</div>
+            <div id="resHighScore" class="stat-tile-val">🏆 0</div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btnPlayAgain" class="btn-primary" type="button">↻ Main Lagi</button>
+          <button id="btnChangeCat" class="btn-secondary" type="button">☰ Ganti Kategori</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ultra-Thin Footer -->
+    <footer class="app-footer">
+      Made with ❤️ by <a href="https://bangudin.my.id" target="_blank" rel="noopener noreferrer">Bangudin.my.id</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. BANK SOAL TERVERIFIKASI (80 SOAL UNIK — 4 KATEGORI x 20 SOAL)
+         Format: { q: Pertanyaan, a: Jawaban Benar, w: [3 Jawaban Salah] }
+         ======================================================================== */
+      const CATEGORY_META = {
+        campuran: { name: 'Semua Kategori', badge: 'Campuran' },
+        umum:     { name: 'Pengetahuan Umum', badge: 'Pengetahuan Umum' },
+        sains:    { name: 'Sains & Teknologi', badge: 'Sains & Teknologi' },
+        geografi: { name: 'Geografi & Sejarah', badge: 'Geografi & Sejarah' },
+        budaya:   { name: 'Budaya & Nusantara', badge: 'Budaya & Nusantara' }
+      };
+
+      const QUESTION_BANK = {
+        umum: [
+          { q: 'Negara manakah yang dijuluki "Negeri Matahari Terbit"?', a: 'Jepang', w: ['Korea Selatan', 'Tiongkok', 'Thailand'] },
+          { q: 'Mata uang resmi negara Jepang adalah...', a: 'Yen', w: ['Won', 'Yuan', 'Baht'] },
+          { q: 'Siapakah penemu lampu pijar komersial yang paling terkenal?', a: 'Thomas Alva Edison', w: ['Nikola Tesla', 'Alexander Graham Bell', 'Albert Einstein'] },
+          { q: 'Samudra terluas di dunia adalah...', a: 'Samudra Pasifik', w: ['Samudra Atlantik', 'Samudra Hindia', 'Samudra Arktik'] },
+          { q: 'Markas besar Perserikatan Bangsa-Bangsa (PBB) berada di kota...', a: 'New York', w: ['Jenewa', 'London', 'Paris'] },
+          { q: 'Berapa jumlah pemain satu tim sepak bola di atas lapangan?', a: '11 pemain', w: ['9 pemain', '10 pemain', '12 pemain'] },
+          { q: 'Berapa jumlah cincin yang terdapat pada lambang Olimpiade?', a: '5 cincin', w: ['4 cincin', '6 cincin', '7 cincin'] },
+          { q: 'Mamalia darat tercepat di dunia adalah...', a: 'Cheetah', w: ['Singa', 'Kuda Arab', 'Antelop'] },
+          { q: 'Bahasa resmi yang digunakan di negara Brasil adalah...', a: 'Portugis', w: ['Spanyol', 'Prancis', 'Inggris'] },
+          { q: 'Menara Eiffel merupakan ikon terkenal yang terletak di kota...', a: 'Paris', w: ['Roma', 'Madrid', 'Berlin'] },
+          { q: 'Bidak catur manakah yang hanya dapat bergerak secara diagonal?', a: 'Gajah (Bishop)', w: ['Benteng (Rook)', 'Kuda (Knight)', 'Raja (King)'] },
+          { q: 'Siapakah penulis novel populer Indonesia "Laskar Pelangi"?', a: 'Andrea Hirata', w: ['Tere Liye', 'Dee Lestari', 'Pramoedya Ananta Toer'] },
+          { q: 'Ibu kota resmi negara Australia adalah...', a: 'Canberra', w: ['Sydney', 'Melbourne', 'Perth'] },
+          { q: 'Hari Pendidikan Nasional di Indonesia diperingati setiap tanggal...', a: '2 Mei', w: ['21 April', '20 Mei', '17 Agustus'] },
+          { q: 'Hewan mamalia laut terbesar di dunia adalah...', a: 'Paus Biru', w: ['Hiu Paus', 'Paus Orca', 'Lumba-lumba'] },
+          { q: 'Berapa jumlah provinsi di Indonesia saat ini (sejak akhir 2022)?', a: '38 provinsi', w: ['34 provinsi', '36 provinsi', '37 provinsi'] },
+          { q: 'Logam apakah yang berwujud cair pada suhu ruang standar?', a: 'Raksa (Merkuri)', w: ['Timah', 'Perak', 'Aluminium'] },
+          { q: 'Benua manakah yang tidak memiliki penduduk tetap selain para peneliti?', a: 'Antartika', w: ['Australia', 'Amerika Selatan', 'Eropa'] },
+          { q: 'Bulan Februari memiliki 29 hari pada tahun...', a: 'Kabisat', w: ['Masehi Biasa', 'Hijriah', 'Saka'] },
+          { q: 'Olahraga bulu tangkis menggunakan kok yang disebut...', a: 'Shuttlecock', w: ['Puck', 'Birdie Ball', 'Quaffle'] }
+        ],
+        sains: [
+          { q: 'Planet manakah yang paling dekat dengan Matahari?', a: 'Merkurius', w: ['Venus', 'Mars', 'Bumi'] },
+          { q: 'Simbol kimia untuk unsur Emas adalah...', a: 'Au', w: ['Ag', 'Fe', 'Cu'] },
+          { q: 'Organel sel tumbuhan yang berfungsi melakukan fotosintesis adalah...', a: 'Kloroplas', w: ['Mitokondria', 'Ribosom', 'Lisosom'] },
+          { q: 'Gas apakah yang paling banyak terkandung di atmosfer Bumi (~78%)?', a: 'Nitrogen', w: ['Oksigen', 'Karbon Dioksida', 'Argon'] },
+          { q: 'Satuan Standar Internasional (SI) untuk besaran gaya adalah...', a: 'Newton', w: ['Joule', 'Watt', 'Pascal'] },
+          { q: 'Organ tubuh manusia yang bertugas memompa darah ke seluruh tubuh adalah...', a: 'Jantung', w: ['Paru-paru', 'Hati', 'Ginjal'] },
+          { q: 'Berapakah titik didih air murni pada tekanan udara 1 atmosfer?', a: '100°C', w: ['80°C', '90°C', '120°C'] },
+          { q: 'Dalam ilmu komputer, kepanjangan dari CPU adalah...', a: 'Central Processing Unit', w: ['Computer Personal Unit', 'Central Program Utility', 'Core Power Unit'] },
+          { q: 'Planet terbesar di tata surya kita adalah...', a: 'Jupiter', w: ['Saturnus', 'Neptunus', 'Uranus'] },
+          { q: 'Vitamin apakah yang berperan penting menjaga kesehatan mata?', a: 'Vitamin A', w: ['Vitamin C', 'Vitamin D', 'Vitamin K'] },
+          { q: 'Siapakah ilmuwan yang merumuskan hukum gravitasi universal?', a: 'Isaac Newton', w: ['Albert Einstein', 'Galileo Galilei', 'Marie Curie'] },
+          { q: 'Perubahan wujud benda dari padat langsung menjadi gas disebut...', a: 'Menyublim', w: ['Menguap', 'Mencair', 'Mengembun'] },
+          { q: 'Dalam teknologi web, HTTP adalah singkatan dari...', a: 'HyperText Transfer Protocol', w: ['High Tech Transfer Program', 'Hyperlink Text Transmission Path', 'Host Transfer Text Protocol'] },
+          { q: 'Tulang terpanjang pada kerangka tubuh manusia adalah tulang...', a: 'Paha (Femur)', w: ['Lengan Atas (Humerus)', 'Betis (Fibula)', 'Belakang'] },
+          { q: 'Kecepatan cahaya di ruang hampa mendekati angka...', a: '300.000 km/detik', w: ['150.000 km/detik', '30.000 km/detik', '1.000.000 km/detik'] },
+          { q: 'Pigmen hijau pada daun yang menyerap cahaya untuk fotosintesis disebut...', a: 'Klorofil', w: ['Hemoglobin', 'Melanin', 'Keratin'] },
+          { q: 'Memori komputer yang menyimpan data sementara saat aplikasi berjalan adalah...', a: 'RAM', w: ['ROM', 'SSD', 'GPU'] },
+          { q: 'Golongan darah O negatif (O-) secara medis dikenal sebagai...', a: 'Donor universal', w: ['Resipien universal', 'Antibodi universal', 'Plasma universal'] },
+          { q: 'Alat yang digunakan untuk mengukur tekanan udara disebut...', a: 'Barometer', w: ['Termometer', 'Higrometer', 'Anemometer'] },
+          { q: 'Bahasa pemrograman utama di browser web untuk membuat halaman interaktif adalah...', a: 'JavaScript', w: ['Python', 'C++', 'Swift'] }
+        ],
+        geografi: [
+          { q: 'Gunung tertinggi di dunia di atas permukaan laut adalah...', a: 'Gunung Everest', w: ['Gunung Kilimanjaro', 'Gunung Fuji', 'Gunung Elbrus'] },
+          { q: 'Sungai terpanjang di Indonesia adalah...', a: 'Sungai Kapuas', w: ['Sungai Musi', 'Sungai Mahakam', 'Sungai Bengawan Solo'] },
+          { q: 'Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...', a: '17 Agustus 1945', w: ['18 Agustus 1945', '1 Juni 1945', '28 Oktober 1928'] },
+          { q: 'Kerajaan Hindu tertua di Indonesia yang dibuktikan oleh Prasasti Yupa adalah...', a: 'Kerajaan Kutai', w: ['Kerajaan Tarumanegara', 'Kerajaan Majapahit', 'Kerajaan Sriwijaya'] },
+          { q: 'Selat yang memisahkan Pulau Jawa dan Pulau Sumatra adalah...', a: 'Selat Sunda', w: ['Selat Bali', 'Selat Malaka', 'Selat Makassar'] },
+          { q: 'Peristiwa bersejarah Sumpah Pemuda diikrarkan pada tanggal...', a: '28 Oktober 1928', w: ['10 November 1945', '20 Mei 1908', '17 Agustus 1945'] },
+          { q: 'Danau vulkanik terbesar di Indonesia dan Asia Tenggara adalah...', a: 'Danau Toba', w: ['Danau Singkarak', 'Danau Poso', 'Danau Sentani'] },
+          { q: 'Siapakah Mahapatih Kerajaan Majapahit yang mengucapkan Sumpah Palapa?', a: 'Gajah Mada', w: ['Hayam Wuruk', 'Raden Wijaya', 'Ken Arok'] },
+          { q: 'Gurun pasir panas terluas di dunia adalah...', a: 'Gurun Sahara', w: ['Gurun Gobi', 'Gurun Kalahari', 'Gurun Atacama'] },
+          { q: 'Garis khatulistiwa melintasi kota manakah di Indonesia?', a: 'Pontianak', w: ['Bandung', 'Makassar', 'Denpasar'] },
+          { q: 'Candi Buddha terbesar di dunia yang terletak di Magelang adalah...', a: 'Candi Borobudur', w: ['Candi Prambanan', 'Candi Mendut', 'Candi Sewu'] },
+          { q: 'Pahlawan nasional yang dijuluki "Ayam Jantan dari Timur" adalah...', a: 'Sultan Hasanuddin', w: ['Kapitan Pattimura', 'Pangeran Diponegoro', 'Tuanku Imam Bonjol'] },
+          { q: 'Negara manakah yang memiliki garis pantai terpanjang di dunia?', a: 'Kanada', w: ['Indonesia', 'Rusia', 'Australia'] },
+          { q: 'Perang Diponegoro (Perang Jawa) berlangsung pada tahun...', a: '1825–1830', w: ['1800–1805', '1873–1904', '1945–1949'] },
+          { q: 'Pulau terbesar yang seluruh wilayahnya berada di dalam Indonesia adalah...', a: 'Pulau Sumatra', w: ['Pulau Jawa', 'Pulau Sulawesi', 'Pulau Bali'] },
+          { q: 'Pusat Kerajaan maritim Sriwijaya diperkirakan berada di wilayah...', a: 'Palembang', w: ['Surabaya', 'Yogyakarta', 'Banten'] },
+          { q: 'Terusan Suez di Mesir menghubungkan Laut Tengah dengan...', a: 'Laut Merah', w: ['Laut Hitam', 'Laut Kaspia', 'Samudra Atlantik'] },
+          { q: 'Organisasi pergerakan nasional pertama yang berdiri pada 20 Mei 1908 adalah...', a: 'Budi Utomo', w: ['Sarekat Islam', 'Indische Partij', 'Perhimpunan Indonesia'] },
+          { q: 'Puncak gunung tertinggi di Indonesia adalah...', a: 'Puncak Jaya (Carstensz)', w: ['Gunung Kerinci', 'Gunung Semeru', 'Gunung Rinjani'] },
+          { q: 'Pertempuran heroik di Surabaya pada 10 November 1945 diperingati sebagai...', a: 'Hari Pahlawan', w: ['Hari Kebangkitan Nasional', 'Hari Kesaktian Pancasila', 'Hari Sumpah Pemuda'] }
+        ],
+        budaya: [
+          { q: 'Alat musik tradisional Angklung yang diakui UNESCO berasal dari...', a: 'Jawa Barat', w: ['Jawa Tengah', 'Bali', 'Sumatra Barat'] },
+          { q: 'Rumah adat Tongkonan beratap melengkung seperti perahu berasal dari suku...', a: 'Toraja', w: ['Minangkabau', 'Batak', 'Dayak'] },
+          { q: 'Tari Saman yang dinamis dan penuh kekompakan berasal dari provinsi...', a: 'Aceh', w: ['Sumatra Utara', 'Riau', 'Lampung'] },
+          { q: 'Kuliner khas Sumatra Barat yang mendunia dan kaya rempah adalah...', a: 'Rendang', w: ['Pempek', 'Gudeg', 'Coto Makassar'] },
+          { q: 'Senjata tradisional berbilah lekuk khas masyarakat Jawa adalah...', a: 'Keris', w: ['Rencong', 'Mandau', 'Badik'] },
+          { q: 'Tari Kecak yang dimainkan secara massal dengan seruan "cak" berasal dari...', a: 'Bali', w: ['Lombok', 'Jawa Timur', 'Sulawesi Selatan'] },
+          { q: 'Rumah Gadang dengan atap runcing menyerupai tanduk kerbau berasal dari...', a: 'Sumatra Barat', w: ['Sumatra Selatan', 'Jambi', 'Bengkulu'] },
+          { q: 'Alat musik petik tradisional Sasando berbahan daun lontar berasal dari...', a: 'Nusa Tenggara Timur', w: ['Maluku', 'Papua', 'Sulawesi Utara'] },
+          { q: 'Gudeg yang terbuat dari nangka muda merupakan kuliner ikonik dari...', a: 'Yogyakarta', w: ['Semarang', 'Bandung', 'Surabaya'] },
+          { q: 'Upacara pembakaran jenazah umat Hindu di Bali disebut...', a: 'Ngaben', w: ['Sekaten', 'Kasada', 'Rambu Solo'] },
+          { q: 'Senjata tradisional Mandau merupakan ciri khas dari suku...', a: 'Dayak', w: ['Bugis', 'Sunda', 'Sasak'] },
+          { q: 'Makanan khas Palembang berbahan ikan dan sagu dengan kuah cuko adalah...', a: 'Pempek', w: ['Papeda', 'Rawon', 'Soto Banjar'] },
+          { q: 'Lagu daerah populer "Rasa Sayange" berasal dari provinsi...', a: 'Maluku', w: ['Papua', 'Sulawesi Tengah', 'Kalimantan Timur'] },
+          { q: 'Papeda, sajian khas berbahan dasar sagu, sangat identik dengan wilayah...', a: 'Papua & Maluku', w: ['Jawa & Bali', 'Sumatra & Riau', 'Kalimantan'] },
+          { q: 'Hari Batik Nasional di Indonesia diperingati setiap tanggal...', a: '2 Oktober', w: ['21 April', '10 November', '17 Agustus'] },
+          { q: 'Tari Piring yang menggunakan piring sebagai properti utama berasal dari...', a: 'Sumatra Barat', w: ['Aceh', 'Jawa Barat', 'Kalimantan Selatan'] },
+          { q: 'Rumah adat Honai berbentuk bundar dan beratap jerami berasal dari...', a: 'Papua', w: ['Nusa Tenggara Barat', 'Sulawesi Tenggara', 'Maluku Utara'] },
+          { q: 'Alat musik pukul tradisional Kolintang berasal dari daerah...', a: 'Minahasa (Sulawesi Utara)', w: ['Jawa Tengah', 'Bali', 'Sumatra Utara'] },
+          { q: 'Kesenian Reog dengan topeng singa berhias bulu merak berasal dari...', a: 'Ponorogo', w: ['Banyuwangi', 'Solo', 'Cirebon'] },
+          { q: 'Kain tenun tradisional khas masyarakat Batak disebut...', a: 'Ulos', w: ['Songket', 'Lurik', 'Endek'] }
+        ]
+      };
+
+      /* ========================================================================
+         2. STORAGE & AUDIO ENGINE (WEB AUDIO API — ZERO EXTERNAL FILES)
+         ======================================================================== */
+      const STORAGE_KEYS = {
+        HIGH_SCORE: 'kuis_cepat_highscore_v1',
+        BEST_STREAK: 'kuis_cepat_beststreak_v1',
+        MUTED: 'kuis_cepat_muted_v1'
+      };
+
+      const Storage = {
+        getNum(key) {
+          try { return parseInt(localStorage.getItem(key), 10) || 0; }
+          catch (_) { return 0; }
+        },
+        set(key, val) {
+          try { localStorage.setItem(key, String(val)); }
+          catch (_) { /* ignore private mode errors */ }
+        },
+        getBool(key) {
+          try { return localStorage.getItem(key) === 'true'; }
+          catch (_) { return false; }
+        }
+      };
+
+      const SoundEngine = (() => {
+        let ctx = null;
+        let muted = Storage.getBool(STORAGE_KEYS.MUTED);
+
+        function ensureContext() {
+          if (muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(freq, type, duration, gainVal = 0.14, delay = 0, slideTo = null) {
+          const ac = ensureContext();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        return {
+          isMuted: () => muted,
+          toggleMute() {
+            muted = !muted;
+            Storage.set(STORAGE_KEYS.MUTED, muted);
+            if (!muted) playTone(520, 'sine', 0.08, 0.1);
+            return muted;
+          },
+          click() {
+            playTone(460, 'triangle', 0.06, 0.08, 0, 580);
+          },
+          tick() {
+            playTone(880, 'square', 0.06, 0.06, 0, 740);
+          },
+          correct() {
+            playTone(523.25, 'triangle', 0.12, 0.15, 0);
+            playTone(659.25, 'triangle', 0.14, 0.15, 0.07);
+            playTone(783.99, 'sine', 0.22, 0.16, 0.14);
+          },
+          wrong() {
+            playTone(220, 'sawtooth', 0.16, 0.12, 0, 150);
+            playTone(155, 'sawtooth', 0.24, 0.12, 0.12, 110);
+          },
+          streakUp() {
+            playTone(587.33, 'sine', 0.1, 0.14, 0);
+            playTone(739.99, 'sine', 0.1, 0.14, 0.06);
+            playTone(880.00, 'sine', 0.12, 0.15, 0.12);
+            playTone(1174.66, 'triangle', 0.26, 0.16, 0.18);
+          },
+          lifeline() {
+            playTone(420, 'sine', 0.12, 0.12, 0, 840);
+            playTone(840, 'triangle', 0.16, 0.12, 0.09, 1050);
+          },
+          gameOver(isWin) {
+            if (isWin) {
+              playTone(523.25, 'triangle', 0.14, 0.14, 0);
+              playTone(659.25, 'triangle', 0.14, 0.14, 0.11);
+              playTone(783.99, 'triangle', 0.14, 0.14, 0.22);
+              playTone(1046.5, 'sine', 0.36, 0.16, 0.33);
+            } else {
+              playTone(392.0, 'sawtooth', 0.16, 0.1, 0);
+              playTone(349.23, 'sawtooth', 0.16, 0.1, 0.15);
+              playTone(311.13, 'sawtooth', 0.18, 0.1, 0.30);
+              playTone(261.63, 'sawtooth', 0.35, 0.1, 0.46, 220);
+            }
+          }
+        };
+      })();
+
+      /* ========================================================================
+         3. PARTICLE BURST ENGINE (LIGHTWEIGHT CANVAS)
+         ======================================================================== */
+      const Particles = (() => {
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let list = [];
+        let animId = null;
+
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function loop() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (let i = list.length - 1; i >= 0; i--) {
+            const p = list[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.22; // gentle gravity
+            p.life -= p.decay;
+            if (p.life <= 0) {
+              list.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          if (list.length > 0) {
+            animId = requestAnimationFrame(loop);
+          } else {
+            animId = null;
+          }
+        }
+
+        return {
+          burst(x, y, colors = ['#00f0ff', '#10b981', '#facc15', '#a855f7'], count = 24) {
+            for (let i = 0; i < count; i++) {
+              const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+              const speed = 2.4 + Math.random() * 5.2;
+              list.push({
+                x,
+                y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 1.8,
+                size: 2.5 + Math.random() * 3.2,
+                color: colors[i % colors.length],
+                life: 1,
+                decay: 0.022 + Math.random() * 0.02
+              });
+            }
+            if (!animId) animId = requestAnimationFrame(loop);
+          }
+        };
+      })();
+
+      /* ========================================================================
+         4. DOM REFERENCES
+         ======================================================================== */
+      const screens = {
+        start: document.getElementById('startScreen'),
+        game: document.getElementById('gameScreen'),
+        result: document.getElementById('resultScreen')
+      };
+
+      const el = {
+        menuHighScore: document.getElementById('menuHighScore'),
+        menuBestStreak: document.getElementById('menuBestStreak'),
+        menuMuteBtn: document.getElementById('menuMuteBtn'),
+        gameMuteBtn: document.getElementById('gameMuteBtn'),
+        quitBtn: document.getElementById('quitBtn'),
+
+        hudScore: document.getElementById('hudScore'),
+        hudLives: document.getElementById('hudLives'),
+        hudStreakBox: document.getElementById('hudStreakBox'),
+        hudStreak: document.getElementById('hudStreak'),
+        hudMultiplier: document.getElementById('hudMultiplier'),
+
+        timerFill: document.getElementById('timerFill'),
+        timerNum: document.getElementById('timerNum'),
+
+        questionCard: document.getElementById('questionCard'),
+        qCategoryBadge: document.getElementById('qCategoryBadge'),
+        qProgress: document.getElementById('qProgress'),
+        qText: document.getElementById('qText'),
+        optionBtns: Array.from(document.querySelectorAll('#optionsGrid .opt-btn')),
+
+        btn5050: document.getElementById('btn5050'),
+        btnAddTime: document.getElementById('btnAddTime'),
+
+        resultEmoji: document.getElementById('resultEmoji'),
+        resultTitle: document.getElementById('resultTitle'),
+        newRecordBadge: document.getElementById('newRecordBadge'),
+        resFinalScore: document.getElementById('resFinalScore'),
+        resCorrect: document.getElementById('resCorrect'),
+        resAccuracy: document.getElementById('resAccuracy'),
+        resBestStreak: document.getElementById('resBestStreak'),
+        resHighScore: document.getElementById('resHighScore'),
+        btnPlayAgain: document.getElementById('btnPlayAgain'),
+        btnChangeCat: document.getElementById('btnChangeCat'),
+
+        floatingLayer: document.getElementById('floatingLayer')
+      };
+
+      /* ========================================================================
+         5. GAME STATE & CORE CONFIGURATION
+         ======================================================================== */
+      const BASE_TIME = 12;          // 12 detik per soal
+      const QUESTIONS_PER_RUN = 20;  // 20 soal per sesi
+      const MAX_LIVES = 3;
+      const NEXT_DELAY_MS = 1100;    // Jeda ~1.1 detik sebelum lanjut otomatis
+
+      const state = {
+        activeScreen: 'start',
+        category: 'campuran',
+        questions: [],
+        currentIndex: 0,
+        score: 0,
+        lives: MAX_LIVES,
+        streak: 0,
+        maxStreakRun: 0,
+        correctCount: 0,
+        answeredCount: 0,
+        used5050: false,
+        usedAddTime: false,
+
+        // Timer & lock controls (strictly guarded against double loops)
+        isLocked: false,
+        timeLeft: BASE_TIME,
+        currentMaxTime: BASE_TIME,
+        lastFrameTime: 0,
+        lastTickSecond: -1,
+        timerRafId: null,
+        nextTimeoutId: null,
+        currentOptions: [],
+        correctOptionIndex: 0
+      };
+
+      /* ========================================================================
+         6. UTILITY FUNCTIONS
+         ======================================================================== */
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function getMultiplier(streak) {
+        return Math.min(4, 1 + Math.floor(streak / 3));
+      }
+
+      function showScreen(name) {
+        state.activeScreen = name;
+        Object.keys(screens).forEach((key) => {
+          screens[key].classList.toggle('active', key === name);
+        });
+      }
+
+      function updateMuteIcons() {
+        const icon = SoundEngine.isMuted() ? '🔇' : '🔊';
+        el.menuMuteBtn.textContent = icon;
+        el.gameMuteBtn.textContent = icon;
+      }
+
+      function refreshMenuRecords() {
+        el.menuHighScore.textContent = Storage.getNum(STORAGE_KEYS.HIGH_SCORE).toLocaleString('id-ID');
+        el.menuBestStreak.textContent = Storage.getNum(STORAGE_KEYS.BEST_STREAK);
+      }
+
+      function clearAllTimers() {
+        if (state.timerRafId !== null) {
+          cancelAnimationFrame(state.timerRafId);
+          state.timerRafId = null;
+        }
+        if (state.nextTimeoutId !== null) {
+          clearTimeout(state.nextTimeoutId);
+          state.nextTimeoutId = null;
+        }
+      }
+
+      function spawnFloatingText(text, x, y, type = 'positive', offsetY = 0) {
+        const node = document.createElement('div');
+        node.className = `floating-point ${type}`;
+        node.textContent = text;
+        node.style.left = `${x}px`;
+        node.style.top = `${y + offsetY}px`;
+        el.floatingLayer.appendChild(node);
+        setTimeout(() => node.remove(), 1100);
+      }
+
+      /* ========================================================================
+         7. GAMEPLAY LIFECYCLE
+         ======================================================================== */
+      function buildQuestionPool(categoryKey) {
+        let pool = [];
+        if (categoryKey === 'campuran') {
+          Object.keys(QUESTION_BANK).forEach((cat) => {
+            QUESTION_BANK[cat].forEach((item) => {
+              pool.push({ ...item, catLabel: CATEGORY_META[cat].badge });
+            });
+          });
+          pool = shuffleArray(pool).slice(0, QUESTIONS_PER_RUN);
+        } else {
+          const source = QUESTION_BANK[categoryKey] || QUESTION_BANK.umum;
+          pool = shuffleArray(source).map((item) => ({
+            ...item,
+            catLabel: CATEGORY_META[categoryKey].badge
+          }));
+        }
+        return pool;
+      }
+
+      function startGame(categoryKey) {
+        clearAllTimers();
+        SoundEngine.click();
+
+        state.category = categoryKey;
+        state.questions = buildQuestionPool(categoryKey);
+        state.currentIndex = 0;
+        state.score = 0;
+        state.lives = MAX_LIVES;
+        state.streak = 0;
+        state.maxStreakRun = 0;
+        state.correctCount = 0;
+        state.answeredCount = 0;
+        state.used5050 = false;
+        state.usedAddTime = false;
+        state.isLocked = false;
+
+        updateHUD(false);
+        updateLifelineButtons();
+        showScreen('game');
+        loadQuestion();
+      }
+
+      function updateHUD(animateHeartLoss = false) {
+        el.hudScore.textContent = state.score.toLocaleString('id-ID');
+
+        // Render 3 hearts
+        const hearts = el.hudLives.querySelectorAll('.heart');
+        hearts.forEach((heart, idx) => {
+          const isLost = idx >= state.lives;
+          heart.classList.remove('breaking');
+          if (animateHeartLoss && idx === state.lives) {
+            heart.classList.add('breaking');
+          }
+          heart.classList.toggle('lost', isLost);
+        });
+
+        // Streak & Multiplier
+        el.hudStreak.textContent = state.streak;
+        const mult = getMultiplier(state.streak);
+        el.hudStreakBox.classList.toggle('hot', state.streak >= 3);
+        if (mult > 1) {
+          el.hudMultiplier.textContent = `x${mult}`;
+          el.hudMultiplier.classList.add('visible');
+        } else {
+          el.hudMultiplier.classList.remove('visible');
+        }
+      }
+
+      function updateLifelineButtons() {
+        el.btn5050.disabled = state.used5050 || state.isLocked;
+        el.btnAddTime.disabled = state.usedAddTime || state.isLocked;
+      }
+
+      function loadQuestion() {
+        clearAllTimers();
+
+        if (state.lives <= 0 || state.currentIndex >= state.questions.length) {
+          endGame();
+          return;
+        }
+
+        state.isLocked = false;
+        const item = state.questions[state.currentIndex];
+
+        // Prepare & shuffle 4 options
+        const mixed = shuffleArray([
+          { text: item.a, isCorrect: true },
+          { text: item.w[0], isCorrect: false },
+          { text: item.w[1], isCorrect: false },
+          { text: item.w[2], isCorrect: false }
+        ]);
+
+        state.currentOptions = mixed;
+        state.correctOptionIndex = mixed.findIndex((o) => o.isCorrect);
+
+        // Update Question Card
+        el.questionCard.classList.remove('shake');
+        el.qCategoryBadge.textContent = item.catLabel;
+        el.qProgress.textContent = `Soal ${state.currentIndex + 1}/${state.questions.length}`;
+        el.qText.textContent = item.q;
+
+        // Update Option Buttons
+        el.optionBtns.forEach((btn, idx) => {
+          btn.disabled = false;
+          btn.classList.remove('correct', 'wrong', 'eliminated');
+          btn.querySelector('.opt-label').textContent = mixed[idx].text;
+        });
+
+        updateLifelineButtons();
+        startQuestionTimer();
+      }
+
+      function startQuestionTimer() {
+        state.timeLeft = BASE_TIME;
+        state.currentMaxTime = BASE_TIME;
+        state.lastFrameTime = performance.now();
+        state.lastTickSecond = -1;
+        el.timerFill.classList.remove('warning', 'danger', 'boosted');
+        renderTimerUI();
+        state.timerRafId = requestAnimationFrame(timerLoop);
+      }
+
+      function timerLoop(now) {
+        if (state.isLocked || state.activeScreen !== 'game') {
+          state.timerRafId = null;
+          return;
+        }
+
+        const dt = (now - state.lastFrameTime) / 1000;
+        state.lastFrameTime = now;
+        state.timeLeft = Math.max(0, state.timeLeft - dt);
+
+        renderTimerUI();
+
+        // Retro countdown tick when < 3 seconds (at 3, 2, 1)
+        if (state.timeLeft > 0 && state.timeLeft <= 3) {
+          const secCeil = Math.ceil(state.timeLeft);
+          if (secCeil !== state.lastTickSecond) {
+            state.lastTickSecond = secCeil;
+            SoundEngine.tick();
+          }
+        }
+
+        if (state.timeLeft <= 0) {
+          state.timerRafId = null;
+          handleTimeout();
+          return;
+        }
+
+        state.timerRafId = requestAnimationFrame(timerLoop);
+      }
+
+      function renderTimerUI() {
+        const ratio = Math.max(0, Math.min(1, state.timeLeft / state.currentMaxTime));
+        el.timerFill.style.width = `${(ratio * 100).toFixed(2)}%`;
+
+        const displaySec = Math.ceil(state.timeLeft);
+        el.timerNum.textContent = `${displaySec}s`;
+
+        const isDanger = state.timeLeft <= 3;
+        const isWarning = !isDanger && state.timeLeft <= BASE_TIME / 2;
+
+        el.timerFill.classList.toggle('danger', isDanger);
+        el.timerFill.classList.toggle('warning', isWarning);
+        el.timerNum.classList.toggle('danger', isDanger);
+        el.timerNum.classList.toggle('warning', isWarning);
+      }
+
+      function handleAnswer(selectedIndex) {
+        if (state.isLocked || state.activeScreen !== 'game') return;
+
+        const chosenBtn = el.optionBtns[selectedIndex];
+        if (!chosenBtn || chosenBtn.disabled || chosenBtn.classList.contains('eliminated')) return;
+
+        state.isLocked = true;
+        clearAllTimers();
+        state.answeredCount += 1;
+        updateLifelineButtons();
+
+        // Disable all option buttons immediately
+        el.optionBtns.forEach((btn) => { btn.disabled = true; });
+
+        const rect = chosenBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        const isCorrect = selectedIndex === state.correctOptionIndex;
+
+        if (isCorrect) {
+          const prevMult = getMultiplier(state.streak);
+          state.streak += 1;
+          state.correctCount += 1;
+          if (state.streak > state.maxStreakRun) {
+            state.maxStreakRun = state.streak;
+          }
+
+          const newMult = getMultiplier(state.streak);
+          const basePoints = 100;
+          const speedBonus = Math.round(state.timeLeft * 10);
+          const totalGain = (basePoints + speedBonus) * newMult;
+          state.score += totalGain;
+
+          chosenBtn.classList.add('correct');
+
+          // Audio & Visual feedback
+          if (newMult > prevMult) {
+            SoundEngine.streakUp();
+            Particles.burst(cx, cy, ['#facc15', '#fb923c', '#00f0ff', '#a855f7'], 34);
+            spawnFloatingText(`🔥 MULTIPLIER x${newMult}!`, cx, cy, 'bonus', -30);
+          } else {
+            SoundEngine.correct();
+            Particles.burst(cx, cy);
+          }
+
+          spawnFloatingText(`+${totalGain}`, cx, cy, 'positive', 0);
+          if (speedBonus >= 40) {
+            spawnFloatingText(`⚡ +${speedBonus} Cepat`, cx, cy, 'bonus', 22);
+          }
+
+          el.hudStreakBox.classList.remove('pop');
+          void el.hudStreakBox.offsetWidth;
+          el.hudStreakBox.classList.add('pop');
+          updateHUD(false);
+        } else {
+          state.lives = Math.max(0, state.lives - 1);
+          state.streak = 0;
+
+          chosenBtn.classList.add('wrong');
+          el.optionBtns[state.correctOptionIndex].classList.add('correct');
+          SoundEngine.wrong();
+          spawnFloatingText('✖ Salah (-1 ❤️)', cx, cy, 'negative', 0);
+          updateHUD(true);
+        }
+
+        scheduleNextQuestion();
+      }
+
+      function handleTimeout() {
+        if (state.isLocked || state.activeScreen !== 'game') return;
+
+        state.isLocked = true;
+        clearAllTimers();
+        state.answeredCount += 1;
+        state.lives = Math.max(0, state.lives - 1);
+        state.streak = 0;
+        updateLifelineButtons();
+
+        el.optionBtns.forEach((btn) => { btn.disabled = true; });
+        el.questionCard.classList.add('shake');
+        el.optionBtns[state.correctOptionIndex].classList.add('correct');
+
+        SoundEngine.wrong();
+        const rect = el.questionCard.getBoundingClientRect();
+        spawnFloatingText('⏰ Waktu Habis! (-1 ❤️)', rect.left + rect.width / 2, rect.top + rect.height / 2, 'negative');
+        updateHUD(true);
+
+        scheduleNextQuestion();
+      }
+
+      function scheduleNextQuestion() {
+        state.nextTimeoutId = setTimeout(() => {
+          state.nextTimeoutId = null;
+          if (state.activeScreen !== 'game') return;
+          state.currentIndex += 1;
+          loadQuestion();
+        }, NEXT_DELAY_MS);
+      }
+
+      /* ========================================================================
+         8. LIFELINES (50:50 & +5 DETIK)
+         ======================================================================== */
+      function use5050() {
+        if (state.used5050 || state.isLocked || state.activeScreen !== 'game') return;
+
+        const wrongIndices = [];
+        state.currentOptions.forEach((opt, idx) => {
+          if (!opt.isCorrect) wrongIndices.push(idx);
+        });
+
+        const toEliminate = shuffleArray(wrongIndices).slice(0, 2);
+        toEliminate.forEach((idx) => {
+          const btn = el.optionBtns[idx];
+          btn.classList.add('eliminated');
+          btn.disabled = true;
+        });
+
+        state.used5050 = true;
+        SoundEngine.lifeline();
+        updateLifelineButtons();
+
+        const rect = el.btn5050.getBoundingClientRect();
+        spawnFloatingText('✂️ 2 Jawaban Dihapus', rect.left + rect.width / 2, rect.top, 'bonus');
+      }
+
+      function useAddTime() {
+        if (state.usedAddTime || state.isLocked || state.activeScreen !== 'game') return;
+
+        state.timeLeft += 5;
+        if (state.timeLeft > state.currentMaxTime) {
+          state.currentMaxTime = state.timeLeft;
+        }
+        state.lastTickSecond = -1;
+        state.usedAddTime = true;
+
+        SoundEngine.lifeline();
+        updateLifelineButtons();
+        renderTimerUI();
+
+        el.timerFill.classList.add('boosted');
+        setTimeout(() => el.timerFill.classList.remove('boosted'), 600);
+
+        const rect = el.btnAddTime.getBoundingClientRect();
+        spawnFloatingText('❄️ +5 Detik!', rect.left + rect.width / 2, rect.top, 'positive');
+      }
+
+      /* ========================================================================
+         9. END GAME & HIGH SCORE PERSISTENCE
+         ======================================================================== */
+      function endGame() {
+        clearAllTimers();
+
+        const prevHigh = Storage.getNum(STORAGE_KEYS.HIGH_SCORE);
+        const prevBestStreak = Storage.getNum(STORAGE_KEYS.BEST_STREAK);
+
+        const isNewHigh = state.score > prevHigh && state.score > 0;
+        const finalHigh = Math.max(prevHigh, state.score);
+        const finalBestStreak = Math.max(prevBestStreak, state.maxStreakRun);
+
+        Storage.set(STORAGE_KEYS.HIGH_SCORE, finalHigh);
+        Storage.set(STORAGE_KEYS.BEST_STREAK, finalBestStreak);
+
+        const finishedAll = state.lives > 0 && state.currentIndex >= state.questions.length;
+        const accuracy = state.answeredCount > 0
+          ? Math.round((state.correctCount / state.answeredCount) * 100)
+          : 0;
+
+        el.resultEmoji.textContent = finishedAll ? '🏆' : (accuracy >= 60 ? '🎯' : '💥');
+        el.resultTitle.textContent = finishedAll ? 'Luar Biasa! Kuis Tuntas' : 'Nyawa Habis — Game Over';
+        el.newRecordBadge.classList.toggle('visible', isNewHigh);
+
+        el.resFinalScore.textContent = state.score.toLocaleString('id-ID');
+        el.resCorrect.textContent = `${state.correctCount} / ${state.questions.length}`;
+        el.resAccuracy.textContent = `${accuracy}%`;
+        el.resBestStreak.textContent = `🔥 ${state.maxStreakRun}`;
+        el.resHighScore.textContent = `🏆 ${finalHigh.toLocaleString('id-ID')}`;
+
+        SoundEngine.gameOver(finishedAll || isNewHigh);
+        if (finishedAll || isNewHigh) {
+          Particles.burst(window.innerWidth / 2, window.innerHeight * 0.35, ['#00f0ff', '#facc15', '#10b981', '#a855f7'], 40);
+        }
+
+        refreshMenuRecords();
+        showScreen('result');
+      }
+
+      /* ========================================================================
+         10. EVENT LISTENERS (TOUCH, CLICK & DESKTOP KEYBOARD)
+         ======================================================================== */
+      // Category buttons
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.getAttribute('data-category');
+          if (cat) startGame(cat);
+        });
+      });
+
+      // Option buttons
+      el.optionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-index'), 10);
+          handleAnswer(idx);
+        });
+      });
+
+      // Lifelines
+      el.btn5050.addEventListener('click', use5050);
+      el.btnAddTime.addEventListener('click', useAddTime);
+
+      // Mute toggles
+      function handleMuteToggle() {
+        SoundEngine.toggleMute();
+        updateMuteIcons();
+      }
+      el.menuMuteBtn.addEventListener('click', handleMuteToggle);
+      el.gameMuteBtn.addEventListener('click', handleMuteToggle);
+
+      // Quit to menu
+      el.quitBtn.addEventListener('click', () => {
+        clearAllTimers();
+        SoundEngine.click();
+        refreshMenuRecords();
+        showScreen('start');
+      });
+
+      // Result screen buttons
+      el.btnPlayAgain.addEventListener('click', () => {
+        startGame(state.category);
+      });
+
+      el.btnChangeCat.addEventListener('click', () => {
+        SoundEngine.click();
+        refreshMenuRecords();
+        showScreen('start');
+      });
+
+      // Desktop Keyboard Shortcuts (1-4 or A-D)
+      window.addEventListener('keydown', (e) => {
+        if (state.activeScreen !== 'game' || state.isLocked) return;
+        const key = e.key.toLowerCase();
+        const keyMap = {
+          '1': 0, 'a': 0,
+          '2': 1, 'b': 1,
+          '3': 2, 'c': 2,
+          '4': 3, 'd': 3
+        };
+        if (key in keyMap) {
+          e.preventDefault();
+          handleAnswer(keyMap[key]);
+        }
+      });
+
+      // Initial Boot
+      updateMuteIcons();
+      refreshMenuRecords();
+    })();
+  </script>
+</body>
+</html>

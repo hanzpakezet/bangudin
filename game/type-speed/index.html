@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>Typing Speed Battle — Cyber Neon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       BASE & MOBILE VIEWPORT LOCK (100dvh + visualViewport)
+       ========================================================= */
+    :root {
+      --neon-cyan: #00f5d4;
+      --neon-blue: #38bdf8;
+      --neon-pink: #f43f5e;
+      --neon-gold: #fbbf24;
+      --neon-purple: #a855f7;
+      --bg-deep: #040714;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    /* Main application container that adapts smoothly to visualViewport */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+      background: radial-gradient(circle at 50% 20%, #0f1b3d 0%, #060b1d 55%, #03050e 100%);
+      transition: height 0.08s ease-out;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* =========================================================
+       NEON VISUAL EFFECTS & ANIMATIONS
+       ========================================================= */
+    .neon-text-cyan {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 212, 0.7), 0 0 24px rgba(0, 245, 212, 0.35);
+    }
+
+    .neon-text-pink {
+      color: #fb7185;
+      text-shadow: 0 0 10px rgba(244, 63, 94, 0.7);
+    }
+
+    .neon-panel {
+      background: rgba(8, 15, 36, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(56, 189, 248, 0.06);
+    }
+
+    .btn-neon-primary {
+      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #8b5cf6 100%);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-neon-primary:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.65);
+    }
+
+    .btn-neon-primary:active {
+      transform: scale(0.97);
+    }
+
+    .option-pill {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.16s ease;
+    }
+
+    .option-pill.active {
+      background: rgba(0, 245, 212, 0.14);
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.25);
+    }
+
+    /* Screen Shake on Damage */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      18% { transform: translate(-6px, 3px); }
+      36% { transform: translate(6px, -4px); }
+      54% { transform: translate(-5px, -2px); }
+      72% { transform: translate(4px, 3px); }
+      90% { transform: translate(-2px, 1px); }
+    }
+
+    .shake-active {
+      animation: screenShake 0.34s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Damage Red Flash Overlay */
+    #damage-flash {
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 35%, rgba(244, 63, 94, 0.65) 100%);
+      transition: opacity 0.12s ease-out;
+    }
+
+    #damage-flash.show {
+      opacity: 1;
+    }
+
+    /* Freeze Frost Overlay */
+    #freeze-overlay {
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: inset 0 0 55px rgba(56, 189, 248, 0.65), inset 0 0 18px rgba(186, 230, 253, 0.8);
+      transition: opacity 0.25s ease;
+    }
+
+    #freeze-overlay.active {
+      opacity: 1;
+    }
+
+    /* Wave Banner Animation */
+    @keyframes wavePop {
+      0% { opacity: 0; transform: scale(0.75) translateY(10px); }
+      20% { opacity: 1; transform: scale(1.05) translateY(0); }
+      80% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(1.12) translateY(-12px); }
+    }
+
+    .wave-banner-anim {
+      animation: wavePop 1.8s ease-out forwards;
+    }
+
+    /* Canvas full fill */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Allow typing in input on iOS without zoom */
+    #typing-input {
+      user-select: text;
+      -webkit-user-select: text;
+      font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+    }
+
+    /* Custom subtle scrollbar for modal on very short screens */
+    .modal-scroll {
+      max-height: 100%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.4) transparent;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- =========================================================
+         TOP HUD (Compact 1-Row Bar: Score, WPM, Lives, Wave, Controls)
+         ========================================================= -->
+    <header id="top-hud" class="shrink-0 z-20 flex items-center justify-between gap-1.5 px-2.5 sm:px-4 py-1.5 bg-slate-950/85 border-b border-cyan-500/20 backdrop-blur-md">
+      <!-- Left: Score & WPM -->
+      <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+        <div class="flex items-baseline gap-1">
+          <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">SKOR</span>
+          <span id="hud-score" class="font-mono-code text-sm sm:text-base font-extrabold text-cyan-300 tabular-nums">0</span>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">WPM</span>
+          <span id="hud-wpm" class="font-mono-code text-sm sm:text-base font-bold text-emerald-400 tabular-nums">0</span>
+        </div>
+      </div>
+
+      <!-- Center: Lives (Hearts) & Wave -->
+      <div class="flex items-center gap-2 sm:gap-3.5 shrink-0">
+        <div id="hud-lives" class="flex items-center gap-0.5 text-sm sm:text-base leading-none" aria-label="Nyawa"></div>
+        <div class="px-1.5 sm:px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/40 flex items-center gap-1">
+          <span class="text-[10px] uppercase tracking-wider text-purple-200 font-bold">W</span>
+          <span id="hud-wave" class="font-mono-code text-xs sm:text-sm font-extrabold text-purple-300 tabular-nums">1</span>
+        </div>
+      </div>
+
+      <!-- Right: Mute & Pause Icons -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btn-mute" type="button" title="Suara (Mute/Unmute)" aria-label="Toggle Suara"
+          class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/40 text-cyan-300 transition active:scale-95">
+          <!-- Speaker On SVG -->
+          <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <!-- Speaker Off SVG -->
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <button id="btn-pause" type="button" title="Jeda (Esc)" aria-label="Jeda Permainan"
+          class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/40 text-amber-300 transition active:scale-95 disabled:opacity-40" disabled>
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         GAME ARENA (Dominant Flex-1 Area)
+         ========================================================= -->
+    <main id="arena-wrapper" class="relative flex-1 min-h-0 w-full overflow-hidden">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Visual Feedback Overlays -->
+      <div id="damage-flash" class="absolute inset-0 z-10"></div>
+      <div id="freeze-overlay" class="absolute inset-0 z-10"></div>
+
+      <!-- Live Combo, Accuracy & Freeze Timer Floating Badges (Non-intrusive) -->
+      <div class="pointer-events-none absolute top-2 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <div id="combo-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 font-mono-code text-xs font-extrabold shadow-lg">
+            COMBO x<span id="combo-count">0</span>
+          </div>
+          <div id="freeze-badge" class="hidden px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-300/70 text-sky-200 font-mono-code text-xs font-bold shadow-lg">
+            ❄️ FREEZE <span id="freeze-timer">5.0</span>s
+          </div>
+        </div>
+        <div id="accuracy-badge" class="hidden px-2 py-0.5 rounded-full bg-slate-900/70 border border-slate-700/60 text-slate-300 font-mono-code text-[11px] font-semibold">
+          AKURASI <span id="hud-accuracy" class="text-cyan-300">100%</span>
+        </div>
+      </div>
+
+      <!-- Wave Up Center Banner -->
+      <div id="wave-banner" class="pointer-events-none hidden absolute inset-0 z-20 flex flex-col items-center justify-center">
+        <div class="px-6 py-2.5 rounded-2xl bg-slate-950/80 border-2 border-cyan-400/70 shadow-[0_0_35px_rgba(0,245,212,0.45)] text-center">
+          <div class="font-display text-2xl sm:text-4xl font-black tracking-widest neon-text-cyan" id="wave-banner-title">WAVE 2</div>
+          <div class="text-xs sm:text-sm text-cyan-200/90 font-semibold mt-0.5" id="wave-banner-sub">Kecepatan Meningkat!</div>
+        </div>
+      </div>
+
+      <!-- =======================================================
+           OVERLAY 1: START MENU
+           ======================================================= -->
+      <section id="screen-start" class="absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div class="neon-panel modal-scroll w-full max-w-md rounded-2xl p-4 sm:p-6 text-center space-y-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-[11px] font-bold tracking-wider text-cyan-300 uppercase mb-1.5">
+              ⚡ Cyber Defense Arena
+            </div>
+            <h1 class="font-display text-2xl sm:text-3xl font-black tracking-wide leading-tight neon-text-cyan">
+              TYPING SPEED<br />BATTLE
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Hancurkan kata jatuh sebelum menyentuh garis merah!
+            </p>
+          </div>
+
+          <!-- High Score & Best WPM Strip -->
+          <div class="grid grid-cols-2 gap-2 text-left">
+            <div class="rounded-xl bg-slate-900/80 border border-slate-700/60 px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Rekor Skor</div>
+              <div id="menu-highscore" class="font-mono-code text-base sm:text-lg font-extrabold text-amber-300">0</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-700/60 px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Best WPM</div>
+              <div id="menu-bestwpm" class="font-mono-code text-base sm:text-lg font-extrabold text-emerald-400">0</div>
+            </div>
+          </div>
+
+          <!-- Language / Category Selection -->
+          <div class="text-left space-y-1.5">
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 font-bold">Mode Bahasa & Kategori</label>
+            <div class="grid grid-cols-3 gap-1.5" id="category-selector">
+              <button type="button" data-category="id" class="option-pill active rounded-xl py-2 px-1.5 text-xs font-bold text-center">
+                🇮🇩 Indonesia
+              </button>
+              <button type="button" data-category="en" class="option-pill rounded-xl py-2 px-1.5 text-xs font-bold text-center">
+                🇬🇧 Inggris
+              </button>
+              <button type="button" data-category="tech" class="option-pill rounded-xl py-2 px-1.5 text-xs font-bold text-center">
+                💻 Coding
+              </button>
+            </div>
+          </div>
+
+          <!-- Difficulty Selection -->
+          <div class="text-left space-y-1.5">
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 font-bold">Tingkat Kesulitan</label>
+            <div class="grid grid-cols-3 gap-1.5" id="difficulty-selector">
+              <button type="button" data-diff="easy" class="option-pill rounded-xl py-2 px-1.5 text-xs font-bold text-center">
+                Santai
+              </button>
+              <button type="button" data-diff="normal" class="option-pill active rounded-xl py-2 px-1.5 text-xs font-bold text-center">
+                Normal
+              </button>
+              <button type="button" data-diff="pro" class="option-pill rounded-xl py-2 px-1.5 text-xs font-bold text-center">
+                Pro
+              </button>
+            </div>
+          </div>
+
+          <!-- Power-up Legend -->
+          <div class="flex items-center justify-center gap-3 text-[11px] text-slate-300 bg-slate-900/60 rounded-xl py-1.5 px-2.5 border border-slate-800">
+            <span class="flex items-center gap-1"><span class="text-sky-300 font-bold">❄️ Biru Es:</span> Slow 5s</span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-1"><span class="text-amber-300 font-bold">⚡ Emas:</span> EMP Bomb</span>
+          </div>
+
+          <!-- Start CTA -->
+          <button id="btn-start" type="button"
+            class="btn-neon-primary w-full py-3 rounded-xl font-display font-extrabold text-sm sm:text-base tracking-wider text-slate-950 uppercase cursor-pointer">
+            Mulai Pertempuran
+          </button>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           OVERLAY 2: PAUSE MENU
+           ======================================================= -->
+      <section id="screen-pause" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="neon-panel w-full max-w-xs rounded-2xl p-5 text-center space-y-3.5">
+          <h2 class="font-display text-xl sm:text-2xl font-black tracking-wider text-amber-300">DIJEDA</h2>
+          <p class="text-xs text-slate-300">Ambil napas sejenak, lalu lanjutkan pertempuran!</p>
+          <div class="space-y-2 pt-1">
+            <button id="btn-resume" type="button"
+              class="btn-neon-primary w-full py-2.5 rounded-xl font-display font-bold text-sm tracking-wider text-slate-950 uppercase">
+              Lanjutkan
+            </button>
+            <button id="btn-restart-pause" type="button"
+              class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-sm font-bold text-slate-200 transition">
+              Ulangi dari Awal
+            </button>
+            <button id="btn-menu-pause" type="button"
+              class="w-full py-2 rounded-xl bg-transparent hover:bg-slate-800/70 border border-slate-700/60 text-xs font-semibold text-slate-400 transition">
+              Kembali ke Menu Utama
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           OVERLAY 3: GAME OVER SCREEN
+           ======================================================= -->
+      <section id="screen-gameover" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm">
+        <div class="neon-panel modal-scroll w-full max-w-md rounded-2xl p-4 sm:p-6 text-center space-y-4">
+          <div>
+            <div id="new-record-badge" class="hidden inline-block px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-xs font-extrabold tracking-wider uppercase mb-1.5">
+              🏆 REKOR BARU!
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl font-black tracking-wider neon-text-pink">GAME OVER</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Pertahanan Cyber telah ditembus</p>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 gap-2 text-left">
+            <div class="rounded-xl bg-slate-900/85 border border-cyan-500/30 p-2.5">
+              <div class="text-[10px] uppercase text-slate-400 font-semibold">Skor Akhir</div>
+              <div id="go-score" class="font-mono-code text-xl font-extrabold text-cyan-300">0</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/85 border border-emerald-500/30 p-2.5">
+              <div class="text-[10px] uppercase text-slate-400 font-semibold">WPM Rata-rata</div>
+              <div id="go-wpm" class="font-mono-code text-xl font-extrabold text-emerald-400">0</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/85 border border-slate-700/60 p-2.5">
+              <div class="text-[10px] uppercase text-slate-400 font-semibold">Akurasi</div>
+              <div id="go-accuracy" class="font-mono-code text-lg font-bold text-sky-300">100%</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/85 border border-slate-700/60 p-2.5">
+              <div class="text-[10px] uppercase text-slate-400 font-semibold">Kata Hancur</div>
+              <div id="go-words" class="font-mono-code text-lg font-bold text-purple-300">0</div>
+            </div>
+          </div>
+
+          <!-- Best Records Summary -->
+          <div class="flex items-center justify-between rounded-xl bg-slate-900/60 border border-slate-800 px-3 py-2 text-xs">
+            <span class="text-slate-400">Rekor Terbaik: <strong id="go-best-score" class="text-amber-300 font-mono-code">0</strong></span>
+            <span class="text-slate-400">Best WPM: <strong id="go-best-wpm" class="text-emerald-400 font-mono-code">0</strong></span>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex gap-2">
+            <button id="btn-menu-go" type="button"
+              class="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs sm:text-sm font-bold text-slate-200 transition">
+              Menu
+            </button>
+            <button id="btn-play-again" type="button"
+              class="btn-neon-primary w-2/3 py-3 rounded-xl font-display font-extrabold text-sm sm:text-base tracking-wider text-slate-950 uppercase">
+              Main Lagi
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         BOTTOM INPUT BAR (Compact for Mobile Keyboard & Desktop Preview)
+         ========================================================= -->
+    <section id="input-bar" class="shrink-0 z-20 flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 bg-slate-950/90 border-t border-cyan-500/25">
+      <!-- Target Lock Indicator & Live Typed Preview -->
+      <div id="input-monitor" class="relative flex-1 flex items-center gap-2 bg-slate-900/90 border border-cyan-500/35 rounded-xl px-3 h-10 overflow-hidden cursor-text">
+        <span class="text-cyan-400 text-xs font-bold shrink-0">🎯</span>
+
+        <!-- Visual Target / Typed Preview -->
+        <div id="typed-preview" class="flex-1 font-mono-code text-sm sm:text-base font-bold truncate pointer-events-none">
+          <span class="text-slate-500 font-normal text-xs sm:text-sm">Ketik huruf awal kata...</span>
+        </div>
+
+        <!-- Real Input Element (Transparent overlay on mobile / clickable anytime) -->
+        <input
+          id="typing-input"
+          type="text"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          inputmode="text"
+          enterkeyhint="done"
+          aria-label="Ketik kata di sini"
+          class="absolute inset-0 w-full h-full opacity-0 cursor-text"
+        />
+      </div>
+
+      <!-- Cancel Target Lock Button (Helpful on Mobile, equivalent to Esc/Backspace) -->
+      <button id="btn-unlock" type="button" title="Batal Kunci Target (Esc / Backspace)" aria-label="Batal Kunci Target"
+        class="shrink-0 h-10 px-2.5 sm:px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/50 text-slate-300 hover:text-rose-300 font-mono-code text-xs font-bold flex items-center gap-1 transition active:scale-95">
+        <span>✕</span>
+        <span class="hidden sm:inline text-[11px]">Batal</span>
+      </button>
+    </section>
+
+    <!-- =========================================================
+         ULTRA-THIN FOOTER
+         ========================================================= -->
+    <footer class="shrink-0 z-20 bg-slate-950 border-t border-slate-800/80 py-1 px-2 text-center text-[10px] sm:text-[11px] text-slate-400 leading-tight">
+      Made with <span class="text-rose-500">❤️</span> by
+      <a href="https://bangudin.my.id" target="_blank" rel="noopener noreferrer"
+         class="text-cyan-400 hover:text-cyan-300 font-semibold underline decoration-cyan-500/40 underline-offset-2 transition">
+        Bangudin.my.id
+      </a>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       GAME ENGINE & AUDIO SYNTHESIZER SCRIPT
+       ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================
+         1. WORD BANKS (Verified 150+ ID, 100+ EN, 95+ Tech)
+         All words are clean lowercase alphabetic (4 to 12+ chars)
+         ======================================================= */
+      const WORD_BANKS = {
+        id: [
+          // 4-5 huruf (pendek)
+          'buku', 'meja', 'kaca', 'awan', 'bumi', 'kota', 'desa', 'laut', 'padi', 'batu',
+          'kayu', 'besi', 'emas', 'uang', 'hari', 'pagi', 'sore', 'mata', 'kaki', 'hati',
+          'jiwa', 'rasa', 'kata', 'lagu', 'nada', 'cinta', 'damai', 'indah', 'cepat', 'kuat',
+          'luas', 'baru', 'lama', 'muda', 'kecil', 'besar', 'panas', 'manis', 'pahit', 'asin',
+          'pedas', 'kursi', 'pintu', 'hujan', 'angin', 'bulan', 'taman', 'pasar', 'jalan', 'kapal',
+          'mobil', 'rumah', 'atap', 'dapur', 'kamar', 'lampu', 'jamur', 'bunga', 'daun', 'akar',
+          'buah', 'kopi', 'susu', 'roti', 'nasi', 'ikan', 'ayam', 'sapi', 'kuda', 'rusa',
+          'elang', 'paus', 'penyu', 'suara', 'warna', 'jaket', 'layar', 'juara', 'ramah', 'sabar',
+          'jujur', 'hukum', 'mesin', 'awan', 'api', 'baja', 'jari', 'pipi', 'dahi', 'gigi',
+          // 6-7 huruf (menengah)
+          'bintang', 'pelangi', 'gunung', 'sungai', 'lembah', 'pantai', 'hutan', 'samudra', 'langit', 'cahaya',
+          'bayang', 'kertas', 'pensil', 'sekolah', 'belajar', 'membaca', 'menulis', 'berlari', 'bermain', 'bekerja',
+          'sahabat', 'makanan', 'minuman', 'sayuran', 'rempah', 'sepeda', 'pesawat', 'perahu', 'stasiun', 'bandara',
+          'jendela', 'lemari', 'cermin', 'selimut', 'bantal', 'handuk', 'sepatu', 'kemeja', 'celana', 'dompet',
+          'kamera', 'suasana', 'harapan', 'impian', 'tujuan', 'sukses', 'menang', 'cerdas', 'berani', 'tangguh',
+          'mandiri', 'kreatif', 'inovasi', 'budaya', 'sejarah', 'bangsa', 'negara', 'rakyat', 'sistem', 'energi',
+          'listrik', 'sinyal', 'lambat', 'tinggi', 'dingin', 'kereta', 'pohon', 'kebun', 'sawah', 'teluk',
+          // 8-12+ huruf (panjang)
+          'matahari', 'semesta', 'teknologi', 'informasi', 'komunikasi', 'pendidikan', 'kesehatan', 'lingkungan',
+          'kehidupan', 'perjalanan', 'petualangan', 'pengalaman', 'pengetahuan', 'kemampuan', 'keberhasilan', 'perjuangan',
+          'kebahagiaan', 'ketenangan', 'keindahan', 'persahabatan', 'keluarga', 'tetangga', 'masyarakat', 'pemerintah',
+          'pembangunan', 'pertanian', 'perikanan', 'perdagangan', 'transportasi', 'perpustakaan', 'laboratorium', 'universitas',
+          'matematika', 'astronomi', 'geografi', 'ekosistem', 'fotosintesis', 'gravitasi', 'atmosfer', 'katulistiwa',
+          'nusantara', 'indonesia', 'kemerdekaan', 'demokrasi', 'konstitusi', 'profesional', 'produktivitas', 'kolaborasi',
+          'transformasi', 'digitalisasi', 'otomatisasi', 'keamanan', 'pelabuhan', 'jaringan', 'berpikir'
+        ].filter((w, i, arr) => w.length >= 4 && arr.indexOf(w) === i),
+
+        en: [
+          // 4-5 letters
+          'star', 'moon', 'fire', 'wind', 'rain', 'snow', 'tree', 'leaf', 'rock', 'sand',
+          'wave', 'ship', 'road', 'city', 'town', 'home', 'door', 'wall', 'lamp', 'book',
+          'page', 'word', 'song', 'time', 'year', 'week', 'dawn', 'dusk', 'blue', 'gold',
+          'fast', 'slow', 'high', 'deep', 'warm', 'cold', 'pure', 'wild', 'calm', 'bold',
+          'hero', 'king', 'mind', 'soul', 'hope', 'wish', 'luck', 'plan', 'goal', 'team',
+          'game', 'play', 'jump', 'glow', 'beam', 'nova', 'void', 'echo', 'pulse', 'spark',
+          // 6-7 letters
+          'planet', 'galaxy', 'meteor', 'rocket', 'shield', 'weapon', 'battle', 'strike', 'target', 'energy',
+          'plasma', 'photon', 'cosmic', 'future', 'arcade', 'legend', 'master', 'player', 'record', 'sprint',
+          'flight', 'bridge', 'castle', 'forest', 'island', 'desert', 'valley', 'stream', 'breeze', 'shadow',
+          'bright', 'silver', 'golden', 'orange', 'purple', 'violet', 'wonder', 'memory', 'moment', 'spirit',
+          'courage', 'victory', 'journey', 'horizon', 'gravity', 'eclipse', 'nebula', 'quantum', 'crystal', 'phoenix',
+          // 8-12+ letters
+          'universe', 'starlight', 'spaceship', 'asteroid', 'explorer', 'defender', 'champion', 'velocity',
+          'momentum', 'spectrum', 'infinity', 'electric', 'magnetic', 'dynamics', 'strategy', 'adventure',
+          'discovery', 'challenge', 'precision', 'lightning', 'thunder', 'hurricane', 'mountain', 'waterfall',
+          'sunshine', 'midnight', 'festival', 'symphony', 'harmony', 'creative', 'brilliant', 'fantastic',
+          'incredible', 'evolution', 'dimension', 'cybernetic', 'hyperdrive', 'supernova'
+        ].filter((w, i, arr) => w.length >= 4 && arr.indexOf(w) === i),
+
+        tech: [
+          // 4-5 letters
+          'html', 'code', 'node', 'java', 'rust', 'ruby', 'bash', 'json', 'yaml', 'http',
+          'grpc', 'auth', 'hash', 'byte', 'loop', 'void', 'null', 'true', 'enum', 'type',
+          'data', 'port', 'host', 'ping', 'sudo', 'grep', 'diff', 'fork', 'pull', 'push',
+          'sync', 'disk', 'grid', 'flex', 'font', 'icon', 'link', 'meta', 'form', 'hook',
+          // 6-7 letters
+          'python', 'server', 'client', 'docker', 'react', 'nextjs', 'golang', 'kotlin', 'swift', 'script',
+          'binary', 'memory', 'kernel', 'socket', 'router', 'subnet', 'packet', 'cookie', 'token', 'oauth',
+          'cipher', 'matrix', 'vector', 'tensor', 'neural', 'lambda', 'syntax', 'parser', 'module', 'import',
+          'export', 'return', 'switch', 'object', 'string', 'number', 'method', 'buffer', 'stream', 'thread',
+          'worker', 'deploy', 'commit', 'branch', 'devops', 'cloud', 'bucket', 'github', 'vercel', 'linux',
+          // 8-13 letters
+          'database', 'function', 'variabel', 'algoritma', 'compiler', 'debugger', 'firewall', 'protocol',
+          'endpoint', 'frontend', 'backend', 'fullstack', 'framework', 'library', 'package', 'terminal',
+          'pipeline', 'container', 'kubernetes', 'typescript', 'javascript', 'postgresql', 'mongodb', 'websocket',
+          'encryption', 'algorithm', 'recursion', 'interface', 'component', 'middleware', 'responsive', 'asynchronous',
+          'architecture', 'microservices', 'optimization', 'refactor', 'deployment', 'repository', 'cybersecurity'
+        ].filter((w, i, arr) => w.length >= 4 && arr.indexOf(w) === i)
+      };
+
+      /* =======================================================
+         2. DIFFICULTY CONFIGURATIONS
+         ======================================================= */
+      const DIFFICULTY_CONFIG = {
+        easy: {
+          label: 'Santai',
+          lives: 5,
+          baseSpeed: 32,       // pixels per second
+          speedPerWave: 4.5,
+          spawnInterval: 2.35, // seconds
+          minSpawnInterval: 1.05,
+          maxWords: 6,
+          scoreMult: 1.0
+        },
+        normal: {
+          label: 'Normal',
+          lives: 4,
+          baseSpeed: 46,
+          speedPerWave: 6.2,
+          spawnInterval: 1.85,
+          minSpawnInterval: 0.82,
+          maxWords: 8,
+          scoreMult: 1.25
+        },
+        pro: {
+          label: 'Pro',
+          lives: 3,
+          baseSpeed: 64,
+          speedPerWave: 8.0,
+          spawnInterval: 1.4,
+          minSpawnInterval: 0.62,
+          maxWords: 10,
+          scoreMult: 1.6
+        }
+      };
+
+      /* =======================================================
+         3. WEB AUDIO API RETRO-MODERN SYNTHESIZER
+         ======================================================= */
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = localStorage.getItem('tsb_muted') === '1';
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            // Audio context unavailable
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          localStorage.setItem('tsb_muted', this.muted ? '1' : '0');
+          return this.muted;
+        }
+
+        // Crisp laser pew on correct letter
+        playLaser(combo = 1) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          // Slight pitch climb with combo for satisfying feel
+          const baseFreq = Math.min(920, 520 + combo * 14);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.085);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.095);
+        }
+
+        // Word destroyed neon pop/explosion
+        playExplode() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Synth punch
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.19);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+
+          // High sparkle chime
+          const osc2 = ctx.createOscillator();
+          const gain2 = ctx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(880, now);
+          osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.1);
+          gain2.gain.setValueAtTime(0.08, now);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+          osc2.connect(gain2);
+          gain2.connect(ctx.destination);
+          osc2.start(now);
+          osc2.stop(now + 0.13);
+        }
+
+        // Soft low buzzer on typo
+        playError() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.linearRampToValueAtTime(110, now + 0.1);
+
+          gain.gain.setValueAtTime(0.075, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+
+        // Power-up sound (freeze or emp)
+        playPowerUp(type) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          if (type === 'freeze') {
+            const notes = [660, 880, 1175, 1568];
+            notes.forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+              gain.gain.setValueAtTime(0.11, now + idx * 0.055);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.22);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + idx * 0.055);
+              osc.stop(now + idx * 0.055 + 0.24);
+            });
+          } else {
+            // EMP Bomb deep electric sweep
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(36, now + 0.48);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.52);
+          }
+        }
+
+        // Life lost alarm
+        playDamage() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(75, now + 0.26);
+
+          gain.gain.setValueAtTime(0.19, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+
+        // Wave up fanfare
+        playWaveUp() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const chord = [523.25, 659.25, 783.99, 1046.5];
+          chord.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + i * 0.07;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.27);
+          });
+        }
+
+        // Game Over descending synth
+        playGameOver() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [392, 349.23, 311.13, 261.63];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            const t = now + i * 0.14;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.28);
+          });
+        }
+      }
+
+      const sound = new SoundFX();
+
+      /* =======================================================
+         4. DOM REFERENCES
+         ======================================================= */
+      const appShell = document.getElementById('app-shell');
+      const arenaWrapper = document.getElementById('arena-wrapper');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudWpm = document.getElementById('hud-wpm');
+      const hudLives = document.getElementById('hud-lives');
+      const hudWave = document.getElementById('hud-wave');
+      const hudAccuracy = document.getElementById('hud-accuracy');
+
+      const comboBadge = document.getElementById('combo-badge');
+      const comboCount = document.getElementById('combo-count');
+      const freezeBadge = document.getElementById('freeze-badge');
+      const freezeTimerEl = document.getElementById('freeze-timer');
+      const accuracyBadge = document.getElementById('accuracy-badge');
+
+      const damageFlash = document.getElementById('damage-flash');
+      const freezeOverlay = document.getElementById('freeze-overlay');
+      const waveBanner = document.getElementById('wave-banner');
+      const waveBannerTitle = document.getElementById('wave-banner-title');
+      const waveBannerSub = document.getElementById('wave-banner-sub');
+
+      const screenStart = document.getElementById('screen-start');
+      const screenPause = document.getElementById('screen-pause');
+      const screenGameOver = document.getElementById('screen-gameover');
+
+      const menuHighScore = document.getElementById('menu-highscore');
+      const menuBestWpm = document.getElementById('menu-bestwpm');
+
+      const goScore = document.getElementById('go-score');
+      const goWpm = document.getElementById('go-wpm');
+      const goAccuracy = document.getElementById('go-accuracy');
+      const goWords = document.getElementById('go-words');
+      const goBestScore = document.getElementById('go-best-score');
+      const goBestWpm = document.getElementById('go-best-wpm');
+      const newRecordBadge = document.getElementById('new-record-badge');
+
+      const typingInput = document.getElementById('typing-input');
+      const typedPreview = document.getElementById('typed-preview');
+      const inputMonitor = document.getElementById('input-monitor');
+      const btnUnlock = document.getElementById('btn-unlock');
+
+      const btnMute = document.getElementById('btn-mute');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const btnPause = document.getElementById('btn-pause');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnMenuPause = document.getElementById('btn-menu-pause');
+      const btnPlayAgain = document.getElementById('btn-play-again');
+      const btnMenuGo = document.getElementById('btn-menu-go');
+
+      /* =======================================================
+         5. GAME STATE & RECORDS
+         ======================================================= */
+      let selectedCategory = 'id';
+      let selectedDifficulty = 'normal';
+
+      let highScore = parseInt(localStorage.getItem('tsb_highscore') || '0', 10) || 0;
+      let bestWpm = parseInt(localStorage.getItem('tsb_bestwpm') || '0', 10) || 0;
+
+      const state = {
+        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+        score: 0,
+        lives: 4,
+        maxLives: 4,
+        wave: 1,
+        wordsDestroyed: 0,
+        wordsPerWave: 12,
+        combo: 0,
+        maxCombo: 0,
+        totalKeystrokes: 0,
+        correctKeystrokes: 0,
+        activePlayTimeSec: 0,
+        freezeTimeLeft: 0,
+        spawnTimer: 0,
+        words: [],
+        lockedWord: null,
+        lasers: [],
+        particles: [],
+        floatingTexts: [],
+        shockwaves: [],
+        stars: [],
+        turretAngle: -Math.PI / 2,
+        targetTurretAngle: -Math.PI / 2,
+        muzzleFlash: 0,
+        lastErrorFlash: 0
+      };
+
+      let canvasWidth = 360;
+      let canvasHeight = 500;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let lastFrameTime = 0;
+
+      /* =======================================================
+         6. RESPONSIVE VIEWPORT & CANVAS SIZING (MOBILE KEYBOARD SAFE)
+         ======================================================= */
+      function initStars() {
+        state.stars = [];
+        const count = Math.min(85, Math.max(35, Math.floor((canvasWidth * canvasHeight) / 7500)));
+        for (let i = 0; i < count; i++) {
+          state.stars.push({
+            x: Math.random() * canvasWidth,
+            y: Math.random() * canvasHeight,
+            size: Math.random() * 1.8 + 0.5,
+            speed: Math.random() * 24 + 8,
+            alpha: Math.random() * 0.65 + 0.2
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = arenaWrapper.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const prevHeight = canvasHeight;
+        canvasWidth = rect.width;
+        canvasHeight = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(canvasWidth * dpr);
+        canvas.height = Math.floor(canvasHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Keep existing words safely inside new dimensions (prevents instant death if mobile keyboard pops up)
+        const safeDangerY = getDangerLineY();
+        for (const w of state.words) {
+          w.x = Math.max(12, Math.min(canvasWidth - w.boxWidth - 12, w.x));
+          if (prevHeight > canvasHeight && w.y > safeDangerY - 58) {
+            w.y = Math.max(24, safeDangerY - 64);
+          }
+        }
+
+        if (state.stars.length === 0) {
+          initStars();
+        } else {
+          for (const s of state.stars) {
+            if (s.x > canvasWidth) s.x = Math.random() * canvasWidth;
+            if (s.y > canvasHeight) s.y = Math.random() * canvasHeight;
+          }
+        }
+      }
+
+      function syncViewportHeight() {
+        if (window.visualViewport) {
+          const vv = window.visualViewport;
+          appShell.style.height = `${Math.round(vv.height)}px`;
+          appShell.style.transform = `translateY(${Math.round(vv.offsetTop)}px)`;
+          window.scrollTo(0, 0);
+        } else {
+          appShell.style.height = `${window.innerHeight}px`;
+        }
+        resizeCanvas();
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+      window.addEventListener('resize', syncViewportHeight);
+
+      function getDangerLineY() {
+        return Math.max(90, canvasHeight - 36);
+      }
+
+      /* =======================================================
+         7. UI HELPERS
+         ======================================================= */
+      function updateSoundIcon() {
+        if (sound.muted) {
+          iconSoundOn.classList.add('hidden');
+          iconSoundOff.classList.remove('hidden');
+        } else {
+          iconSoundOn.classList.remove('hidden');
+          iconSoundOff.classList.add('hidden');
+        }
+      }
+
+      function updateRecordsUI() {
+        menuHighScore.textContent = highScore.toLocaleString('id-ID');
+        menuBestWpm.textContent = bestWpm;
+        goBestScore.textContent = highScore.toLocaleString('id-ID');
+        goBestWpm.textContent = bestWpm;
+      }
+
+      function getCurrentWPM() {
+        if (state.activePlayTimeSec < 1.5 || state.correctKeystrokes === 0) return 0;
+        const minutes = state.activePlayTimeSec / 60;
+        return Math.round((state.correctKeystrokes / 5) / minutes);
+      }
+
+      function getCurrentAccuracy() {
+        if (state.totalKeystrokes === 0) return 100;
+        return Math.round((state.correctKeystrokes / state.totalKeystrokes) * 100);
+      }
+
+      function updateHUD() {
+        hudScore.textContent = state.score.toLocaleString('id-ID');
+        hudWpm.textContent = getCurrentWPM();
+        hudWave.textContent = state.wave;
+        hudAccuracy.textContent = `${getCurrentAccuracy()}%`;
+
+        // Render heart icons
+        let heartsHtml = '';
+        for (let i = 0; i < state.maxLives; i++) {
+          if (i < state.lives) {
+            heartsHtml += '<span class="text-rose-500 drop-shadow-[0_0_6px_rgba(244,63,94,0.8)]">❤️</span>';
+          } else {
+            heartsHtml += '<span class="opacity-25 grayscale">🖤</span>';
+          }
+        }
+        hudLives.innerHTML = heartsHtml;
+
+        // Combo badge
+        if (state.combo >= 3) {
+          comboBadge.classList.remove('hidden');
+          comboCount.textContent = state.combo;
+        } else {
+          comboBadge.classList.add('hidden');
+        }
+
+        // Freeze timer badge
+        if (state.freezeTimeLeft > 0) {
+          freezeBadge.classList.remove('hidden');
+          freezeTimerEl.textContent = state.freezeTimeLeft.toFixed(1);
+          freezeOverlay.classList.add('active');
+        } else {
+          freezeBadge.classList.add('hidden');
+          freezeOverlay.classList.remove('active');
+        }
+      }
+
+      function updateTypedPreview() {
+        if (state.lockedWord) {
+          const w = state.lockedWord;
+          const typed = w.text.slice(0, w.typedIndex);
+          const remaining = w.text.slice(w.typedIndex);
+          const icon = w.type === 'freeze' ? '❄️ ' : w.type === 'emp' ? '⚡ ' : '';
+          typedPreview.innerHTML =
+            `<span class="text-cyan-300 drop-shadow-[0_0_6px_rgba(0,245,212,0.8)]">${icon}${typed}</span>` +
+            `<span class="text-slate-200">${remaining}</span>`;
+          inputMonitor.style.borderColor = 'rgba(0, 245, 212, 0.85)';
+        } else {
+          typedPreview.innerHTML =
+            '<span class="text-slate-500 font-normal text-xs sm:text-sm">Ketik huruf awal kata target...</span>';
+          inputMonitor.style.borderColor = 'rgba(56, 189, 248, 0.35)';
+        }
+      }
+
+      function triggerWaveBanner(waveNum) {
+        waveBannerTitle.textContent = `WAVE ${waveNum}`;
+        waveBannerSub.textContent = waveNum % 2 === 0 ? 'Kecepatan Meningkat!' : 'Kata Lebih Panjang Muncul!';
+        waveBanner.classList.remove('hidden', 'wave-banner-anim');
+        void waveBanner.offsetWidth; // Force reflow
+        waveBanner.classList.add('wave-banner-anim');
+        setTimeout(() => {
+          waveBanner.classList.add('hidden');
+          waveBanner.classList.remove('wave-banner-anim');
+        }, 1850);
+      }
+
+      function triggerDamageEffect() {
+        appShell.classList.remove('shake-active');
+        void appShell.offsetWidth;
+        appShell.classList.add('shake-active');
+
+        damageFlash.classList.add('show');
+        setTimeout(() => damageFlash.classList.remove('show'), 180);
+      }
+
+      /* =======================================================
+         8. WORD SPAWNING (ZERO DUPLICATE STARTING LETTERS)
+         ======================================================= */
+      function pickWordForWave() {
+        const pool = WORD_BANKS[selectedCategory] || WORD_BANKS.id;
+
+        // Collect all first letters currently active on screen to avoid Target Lock ambiguity
+        const usedFirstLetters = new Set(state.words.map(w => w.text[0]));
+
+        // Filter words based on wave progression
+        let minLen = 4;
+        let maxLen = 6;
+        if (state.wave === 2) { minLen = 4; maxLen = 7; }
+        else if (state.wave === 3) { minLen = 5; maxLen = 8; }
+        else if (state.wave === 4) { minLen = 5; maxLen = 10; }
+        else if (state.wave >= 5) { minLen = 6; maxLen = 16; }
+
+        if (selectedDifficulty === 'pro') {
+          maxLen += 2;
+        }
+
+        let candidates = pool.filter(w =>
+          !usedFirstLetters.has(w[0]) && w.length >= minLen && w.length <= maxLen
+        );
+
+        // Fallback to any word with unused first letter
+        if (candidates.length === 0) {
+          candidates = pool.filter(w => !usedFirstLetters.has(w[0]));
+        }
+
+        if (candidates.length === 0) return null;
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function measureWordBox(text, type) {
+        const isMobile = canvasWidth < 520;
+        let fontSize = isMobile ? 19 : 22;
+        if (isMobile && text.length >= 10) fontSize = 16;
+        else if (isMobile && text.length >= 8) fontSize = 17.5;
+
+        ctx.font = `800 ${fontSize}px "JetBrains Mono", monospace`;
+        const textWidth = ctx.measureText(text).width;
+        const iconExtra = type !== 'normal' ? 22 : 0;
+        const padX = isMobile ? 13 : 16;
+        const boxWidth = Math.ceil(textWidth + iconExtra + padX * 2);
+        const boxHeight = isMobile ? 36 : 42;
+        return { fontSize, textWidth, boxWidth, boxHeight, iconExtra, padX };
+      }
+
+      function spawnWord() {
+        const cfg = DIFFICULTY_CONFIG[selectedDifficulty];
+        if (state.words.length >= cfg.maxWords) return;
+
+        const text = pickWordForWave();
+        if (!text) return;
+
+        // Determine if special power-up word (only if not already on screen)
+        let type = 'normal';
+        const hasFreeze = state.words.some(w => w.type === 'freeze');
+        const hasEmp = state.words.some(w => w.type === 'emp');
+        const roll = Math.random();
+
+        if (state.wordsDestroyed >= 3) {
+          if (!hasEmp && roll < 0.055) {
+            type = 'emp';
+          } else if (!hasFreeze && roll >= 0.055 && roll < 0.13) {
+            type = 'freeze';
+          }
+        }
+
+        const metrics = measureWordBox(text, type);
+        const margin = 10;
+        const maxX = Math.max(margin, canvasWidth - metrics.boxWidth - margin);
+
+        // Pick a non-overlapping X coordinate among top words
+        let chosenX = margin + Math.random() * (maxX - margin);
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const candidateX = margin + Math.random() * (maxX - margin);
+          const overlapsTop = state.words.some(w =>
+            w.y < 95 &&
+            candidateX < w.x + w.boxWidth + 10 &&
+            candidateX + metrics.boxWidth + 10 > w.x
+          );
+          if (!overlapsTop) {
+            chosenX = candidateX;
+            break;
+          }
+        }
+
+        // Calculate speed based on difficulty, wave, and slight natural variance
+        const baseSpeed = cfg.baseSpeed + (state.wave - 1) * cfg.speedPerWave;
+        const variance = 0.88 + Math.random() * 0.24;
+        const lengthFactor = Math.max(0.76, 1 - (text.length - 5) * 0.03);
+        const speed = baseSpeed * variance * lengthFactor;
+
+        state.words.push({
+          id: Math.random().toString(36).slice(2),
+          text,
+          typedIndex: 0,
+          type, // 'normal' | 'freeze' | 'emp'
+          x: chosenX,
+          y: -metrics.boxHeight,
+          speed,
+          fontSize: metrics.fontSize,
+          boxWidth: metrics.boxWidth,
+          boxHeight: metrics.boxHeight,
+          iconExtra: metrics.iconExtra,
+          padX: metrics.padX,
+          hitScale: 0,
+          wobblePhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      /* =======================================================
+         9. VISUAL EFFECTS (LASERS, PARTICLES, SHOCKWAVES)
+         ======================================================= */
+      function spawnExplosion(x, y, color, count = 20) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 55 + Math.random() * 210;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: Math.random() * 3.2 + 1.4,
+            color,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color = '#00f5d4') {
+        state.floatingTexts.push({
+          x: Math.max(45, Math.min(canvasWidth - 45, x)),
+          y,
+          text,
+          color,
+          life: 0.95,
+          maxLife: 0.95
+        });
+      }
+
+      function fireLaserAt(word) {
+        const cannonX = canvasWidth / 2;
+        const cannonY = getDangerLineY() + 6;
+        const targetX = word.x + word.boxWidth / 2;
+        const targetY = word.y + word.boxHeight / 2;
+
+        const angle = Math.atan2(targetY - cannonY, targetX - cannonX);
+        state.turretAngle = angle;
+        state.targetTurretAngle = angle;
+        state.muzzleFlash = 0.1;
+
+        const color =
+          word.type === 'freeze' ? '#38bdf8' :
+          word.type === 'emp' ? '#fbbf24' : '#00f5d4';
+
+        state.lasers.push({
+          x1: cannonX + Math.cos(angle) * 20,
+          y1: cannonY + Math.sin(angle) * 20,
+          x2: targetX,
+          y2: targetY,
+          color,
+          life: 0.14,
+          maxLife: 0.14
+        });
+
+        // Small impact sparks
+        spawnExplosion(targetX, targetY, color, 5);
+      }
+
+      /* =======================================================
+         10. CORE GAMEPLAY: TARGET LOCK, TYPING & POWER-UPS
+         ======================================================= */
+      function cancelTargetLock() {
+        if (state.lockedWord) {
+          state.lockedWord.typedIndex = 0;
+          state.lockedWord = null;
+          updateTypedPreview();
+        }
+      }
+
+      function completeWord(word) {
+        const idx = state.words.indexOf(word);
+        if (idx !== -1) state.words.splice(idx, 1);
+        if (state.lockedWord === word) state.lockedWord = null;
+
+        state.wordsDestroyed++;
+
+        const cfg = DIFFICULTY_CONFIG[selectedDifficulty];
+        const comboBonus = 1 + Math.min(2.0, Math.floor(state.combo / 10) * 0.25);
+        const points = Math.round(word.text.length * 15 * cfg.scoreMult * comboBonus);
+        state.score += points;
+
+        const cx = word.x + word.boxWidth / 2;
+        const cy = word.y + word.boxHeight / 2;
+
+        if (word.type === 'freeze') {
+          state.freezeTimeLeft = 5.0;
+          sound.playPowerUp('freeze');
+          spawnExplosion(cx, cy, '#38bdf8', 32);
+          spawnFloatingText(cx, cy, `❄️ FREEZE! +${points}`, '#7dd3fc');
+        } else if (word.type === 'emp') {
+          sound.playPowerUp('emp');
+          spawnExplosion(cx, cy, '#fbbf24', 38);
+          state.shockwaves.push({
+            x: cx,
+            y: cy,
+            radius: 12,
+            maxRadius: Math.max(canvasWidth, canvasHeight) * 1.15,
+            color: '#fbbf24',
+            life: 0.55,
+            maxLife: 0.55
+          });
+
+          // Destroy all other active words on screen!
+          const otherWords = [...state.words];
+          let empBonus = 0;
+          for (const other of otherWords) {
+            const ox = other.x + other.boxWidth / 2;
+            const oy = other.y + other.boxHeight / 2;
+            spawnExplosion(ox, oy, '#fde047', 18);
+            empBonus += other.text.length * 12;
+            state.wordsDestroyed++;
+          }
+          state.words = [];
+          state.score += empBonus;
+          spawnFloatingText(cx, cy, `⚡ EMP BOMB! +${points + empBonus}`, '#fde047');
+        } else {
+          sound.playExplode();
+          spawnExplosion(cx, cy, '#00f5d4', 22);
+          spawnFloatingText(cx, cy, `+${points}`, '#00f5d4');
+        }
+
+        // Check Wave Progression (every 12 words destroyed)
+        const targetWave = Math.floor(state.wordsDestroyed / state.wordsPerWave) + 1;
+        if (targetWave > state.wave) {
+          state.wave = targetWave;
+          sound.playWaveUp();
+          triggerWaveBanner(state.wave);
+        }
+
+        updateHUD();
+        updateTypedPreview();
+      }
+
+      function processCharacter(ch) {
+        if (state.mode !== 'playing') return;
+        const char = ch.toLowerCase();
+        if (!/^[a-z]$/.test(char)) return;
+
+        state.totalKeystrokes++;
+
+        // Case 1: Already locked onto a word
+        if (state.lockedWord) {
+          const expected = state.lockedWord.text[state.lockedWord.typedIndex];
+          if (char === expected) {
+            state.correctKeystrokes++;
+            state.combo++;
+            if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+            state.lockedWord.typedIndex++;
+            state.lockedWord.hitScale = 1;
+            fireLaserAt(state.lockedWord);
+            sound.playLaser(state.combo);
+
+            if (state.lockedWord.typedIndex >= state.lockedWord.text.length) {
+              completeWord(state.lockedWord);
+            } else {
+              updateHUD();
+              updateTypedPreview();
+            }
+          } else {
+            // Wrong letter on locked word
+            state.combo = 0;
+            state.lastErrorFlash = 0.22;
+            sound.playError();
+            updateHUD();
+          }
+          return;
+        }
+
+        // Case 2: No word locked — find word closest to bottom starting with `char`
+        let bestTarget = null;
+        for (const w of state.words) {
+          if (w.text[0] === char) {
+            if (!bestTarget || w.y > bestTarget.y) {
+              bestTarget = w;
+            }
+          }
+        }
+
+        if (bestTarget) {
+          state.lockedWord = bestTarget;
+          state.lockedWord.typedIndex = 1;
+          state.lockedWord.hitScale = 1;
+          state.correctKeystrokes++;
+          state.combo++;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+          fireLaserAt(bestTarget);
+          sound.playLaser(state.combo);
+
+          if (bestTarget.typedIndex >= bestTarget.text.length) {
+            completeWord(bestTarget);
+          } else {
+            updateHUD();
+            updateTypedPreview();
+          }
+        } else {
+          // No matching word on screen
+          state.combo = 0;
+          state.lastErrorFlash = 0.22;
+          sound.playError();
+          updateHUD();
+        }
+      }
+
+      /* =======================================================
+         11. GAME LIFECYCLE (START, PAUSE, RESUME, GAME OVER)
+         ======================================================= */
+      function focusMobileInputIfNeeded() {
+        const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        if (isTouchDevice) {
+          typingInput.focus({ preventScroll: true });
+        }
+      }
+
+      function startGame() {
+        sound.ensureContext();
+        const cfg = DIFFICULTY_CONFIG[selectedDifficulty];
+
+        state.mode = 'playing';
+        state.score = 0;
+        state.lives = cfg.lives;
+        state.maxLives = cfg.lives;
+        state.wave = 1;
+        state.wordsDestroyed = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.totalKeystrokes = 0;
+        state.correctKeystrokes = 0;
+        state.activePlayTimeSec = 0;
+        state.freezeTimeLeft = 0;
+        state.spawnTimer = 0.25;
+        state.words = [];
+        state.lockedWord = null;
+        state.lasers = [];
+        state.particles = [];
+        state.floatingTexts = [];
+        state.shockwaves = [];
+        state.turretAngle = -Math.PI / 2;
+        state.targetTurretAngle = -Math.PI / 2;
+
+        screenStart.classList.add('hidden');
+        screenPause.classList.add('hidden');
+        screenGameOver.classList.add('hidden');
+        accuracyBadge.classList.remove('hidden');
+        btnPause.disabled = false;
+
+        typingInput.value = '';
+        focusMobileInputIfNeeded();
+
+        updateHUD();
+        updateTypedPreview();
+
+        // Spawn first word immediately so player has instant action
+        spawnWord();
+      }
+
+      function pauseGame() {
+        if (state.mode !== 'playing') return;
+        state.mode = 'paused';
+        typingInput.blur();
+        screenPause.classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (state.mode !== 'paused') return;
+        state.mode = 'playing';
+        screenPause.classList.add('hidden');
+        focusMobileInputIfNeeded();
+        lastFrameTime = performance.now();
+      }
+
+      function showMainMenu() {
+        state.mode = 'menu';
+        state.words = [];
+        state.lockedWord = null;
+        state.freezeTimeLeft = 0;
+        typingInput.blur();
+
+        screenPause.classList.add('hidden');
+        screenGameOver.classList.add('hidden');
+        screenStart.classList.remove('hidden');
+        accuracyBadge.classList.add('hidden');
+        btnPause.disabled = true;
+
+        updateRecordsUI();
+        updateHUD();
+        updateTypedPreview();
+      }
+
+      function triggerGameOver() {
+        state.mode = 'gameover';
+        state.lockedWord = null;
+        state.freezeTimeLeft = 0;
+        typingInput.blur();
+        btnPause.disabled = true;
+        sound.playGameOver();
+
+        const finalWpm = getCurrentWPM();
+        const finalAcc = getCurrentAccuracy();
+
+        let isNewRecord = false;
+        if (state.score > highScore) {
+          highScore = state.score;
+          localStorage.setItem('tsb_highscore', String(highScore));
+          isNewRecord = true;
+        }
+        if (finalWpm > bestWpm) {
+          bestWpm = finalWpm;
+          localStorage.setItem('tsb_bestwpm', String(bestWpm));
+          isNewRecord = true;
+        }
+
+        goScore.textContent = state.score.toLocaleString('id-ID');
+        goWpm.textContent = finalWpm;
+        goAccuracy.textContent = `${finalAcc}%`;
+        goWords.textContent = state.wordsDestroyed;
+
+        if (isNewRecord && state.score > 0) {
+          newRecordBadge.classList.remove('hidden');
+        } else {
+          newRecordBadge.classList.add('hidden');
+        }
+
+        updateRecordsUI();
+        updateHUD();
+        updateTypedPreview();
+        screenGameOver.classList.remove('hidden');
+      }
+
+      /* =======================================================
+         12. UPDATE & RENDER LOOP
+         ======================================================= */
+      function update(dt) {
+        // Animate background stars in all modes
+        for (const s of state.stars) {
+          const mult = state.freezeTimeLeft > 0 ? 0.25 : 1;
+          s.y += s.speed * mult * dt;
+          if (s.y > canvasHeight + 4) {
+            s.y = -4;
+            s.x = Math.random() * canvasWidth;
+          }
+        }
+
+        if (state.mode !== 'playing') return;
+
+        state.activePlayTimeSec += dt;
+
+        // Freeze countdown
+        if (state.freezeTimeLeft > 0) {
+          state.freezeTimeLeft = Math.max(0, state.freezeTimeLeft - dt);
+        }
+
+        if (state.muzzleFlash > 0) state.muzzleFlash = Math.max(0, state.muzzleFlash - dt);
+        if (state.lastErrorFlash > 0) state.lastErrorFlash = Math.max(0, state.lastErrorFlash - dt);
+
+        // Spawn timer
+        const cfg = DIFFICULTY_CONFIG[selectedDifficulty];
+        const currentInterval = Math.max(
+          cfg.minSpawnInterval,
+          cfg.spawnInterval - (state.wave - 1) * 0.14
+        );
+
+        state.spawnTimer -= dt * (state.freezeTimeLeft > 0 ? 0.55 : 1);
+        if (state.spawnTimer <= 0 || state.words.length === 0) {
+          spawnWord();
+          state.spawnTimer = currentInterval;
+        }
+
+        // Update falling words
+        const dangerY = getDangerLineY();
+        const speedMult = state.freezeTimeLeft > 0 ? 0.25 : 1.0;
+
+        for (let i = state.words.length - 1; i >= 0; i--) {
+          const w = state.words[i];
+          w.y += w.speed * speedMult * dt;
+          if (w.hitScale > 0) {
+            w.hitScale = Math.max(0, w.hitScale - dt * 6);
+          }
+
+          // Check collision with danger line
+          if (w.y + w.boxHeight >= dangerY) {
+            if (state.lockedWord === w) {
+              state.lockedWord = null;
+              updateTypedPreview();
+            }
+            spawnExplosion(w.x + w.boxWidth / 2, dangerY - 4, '#f43f5e', 24);
+            state.words.splice(i, 1);
+
+            state.lives--;
+            state.combo = 0;
+            sound.playDamage();
+            triggerDamageEffect();
+            updateHUD();
+
+            if (state.lives <= 0) {
+              triggerGameOver();
+              return;
+            }
+          }
+        }
+
+        // Smoothly aim turret toward locked word
+        const cannonX = canvasWidth / 2;
+        const cannonY = dangerY + 6;
+        if (state.lockedWord) {
+          const tx = state.lockedWord.x + state.lockedWord.boxWidth / 2;
+          const ty = state.lockedWord.y + state.lockedWord.boxHeight / 2;
+          state.targetTurretAngle = Math.atan2(ty - cannonY, tx - cannonX);
+        } else {
+          state.targetTurretAngle = -Math.PI / 2;
+        }
+        state.turretAngle += (state.targetTurretAngle - state.turretAngle) * Math.min(1, dt * 16);
+
+        // Update lasers
+        for (let i = state.lasers.length - 1; i >= 0; i--) {
+          state.lasers[i].life -= dt;
+          if (state.lasers[i].life <= 0) state.lasers.splice(i, 1);
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // Update floating texts
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y -= 38 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        // Update shockwaves
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.life -= dt;
+          const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+          sw.radius = 12 + (sw.maxRadius - 12) * progress;
+          if (sw.life <= 0) state.shockwaves.splice(i, 1);
+        }
+
+        // Refresh WPM & Freeze Timer periodically
+        updateHUD();
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function render(now) {
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        // 1. Subtle Cyber Perspective Grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+        ctx.lineWidth = 1;
+        const gridStep = 44;
+        for (let x = 0; x < canvasWidth; x += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvasHeight);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvasHeight; y += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvasWidth, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2. Drifting Stars
+        for (const s of state.stars) {
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const dangerY = getDangerLineY();
+
+        // 3. Glowing Red Danger Line
+        ctx.save();
+        const pulse = 0.65 + Math.sin(now * 0.006) * 0.25;
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 14;
+        ctx.strokeStyle = `rgba(244, 63, 94, ${pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, dangerY);
+        ctx.lineTo(canvasWidth, dangerY);
+        ctx.stroke();
+
+        // Subtle red danger zone gradient below line
+        const dangerGrad = ctx.createLinearGradient(0, dangerY - 22, 0, dangerY);
+        dangerGrad.addColorStop(0, 'rgba(244, 63, 94, 0)');
+        dangerGrad.addColorStop(1, 'rgba(244, 63, 94, 0.16)');
+        ctx.fillStyle = dangerGrad;
+        ctx.fillRect(0, dangerY - 22, canvasWidth, 22);
+        ctx.restore();
+
+        // 4. EMP Shockwaves
+        for (const sw of state.shockwaves) {
+          const alpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.save();
+          ctx.strokeStyle = sw.color;
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.lineWidth = 6 * alpha + 1;
+          ctx.shadowColor = sw.color;
+          ctx.shadowBlur = 20;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. Laser Beams
+        for (const l of state.lasers) {
+          const alpha = Math.max(0, l.life / l.maxLife);
+          ctx.save();
+          ctx.lineCap = 'round';
+          // Outer neon glow
+          ctx.strokeStyle = l.color;
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.lineWidth = 6 * alpha + 2;
+          ctx.shadowColor = l.color;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+
+          // Bright white core
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Falling Words (Draw unlocked first, locked target on top)
+        const orderedWords = [...state.words].sort((a, b) =>
+          (a === state.lockedWord ? 1 : 0) - (b === state.lockedWord ? 1 : 0)
+        );
+
+        for (const w of orderedWords) {
+          const isLocked = w === state.lockedWord;
+          const isNearDanger = w.y + w.boxHeight > dangerY * 0.74;
+          const cx = w.x + w.boxWidth / 2;
+          const cy = w.y + w.boxHeight / 2;
+          const scale = (isLocked ? 1.05 : 1.0) + w.hitScale * 0.08;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+
+          // Pill colors based on type & state
+          let borderColor = 'rgba(56, 189, 248, 0.55)';
+          let bgColor = 'rgba(9, 16, 38, 0.88)';
+          let glowColor = 'rgba(56, 189, 248, 0.35)';
+
+          if (w.type === 'freeze') {
+            borderColor = '#38bdf8';
+            bgColor = 'rgba(8, 36, 66, 0.92)';
+            glowColor = 'rgba(56, 189, 248, 0.7)';
+          } else if (w.type === 'emp') {
+            borderColor = '#fbbf24';
+            bgColor = 'rgba(52, 34, 8, 0.92)';
+            glowColor = 'rgba(251, 191, 36, 0.75)';
+          } else if (isLocked) {
+            borderColor = '#00f5d4';
+            bgColor = 'rgba(6, 32, 42, 0.94)';
+            glowColor = 'rgba(0, 245, 212, 0.8)';
+          } else if (isNearDanger) {
+            borderColor = '#fb7185';
+            bgColor = 'rgba(54, 10, 24, 0.9)';
+            glowColor = 'rgba(244, 63, 94, 0.65)';
+          }
+
+          // Pill Shadow & Fill
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = isLocked || w.type !== 'normal' ? 16 : 8;
+          drawRoundedRect(-w.boxWidth / 2, -w.boxHeight / 2, w.boxWidth, w.boxHeight, 10);
+          ctx.fillStyle = bgColor;
+          ctx.fill();
+
+          ctx.lineWidth = isLocked ? 2.4 : 1.5;
+          ctx.strokeStyle = borderColor;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Target Lock corner reticles
+          if (isLocked) {
+            const rx = w.boxWidth / 2 + 4;
+            const ry = w.boxHeight / 2 + 4;
+            const len = 7;
+            ctx.strokeStyle = '#00f5d4';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            // Top-left
+            ctx.moveTo(-rx, -ry + len); ctx.lineTo(-rx, -ry); ctx.lineTo(-rx + len, -ry);
+            // Top-right
+            ctx.moveTo(rx - len, -ry); ctx.lineTo(rx, -ry); ctx.lineTo(rx, -ry + len);
+            // Bottom-left
+            ctx.moveTo(-rx, ry - len); ctx.lineTo(-rx, ry); ctx.lineTo(-rx + len, ry);
+            // Bottom-right
+            ctx.moveTo(rx - len, ry); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry - len);
+            ctx.stroke();
+          }
+
+          // Render Icon + Word Text (Typed = Glowing Cyan/Green, Untyped = Bright White)
+          ctx.font = `800 ${w.fontSize}px "JetBrains Mono", monospace`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+
+          let cursorX = -w.boxWidth / 2 + w.padX;
+          if (w.type === 'freeze') {
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillText('❄️', cursorX - 2, 1);
+            cursorX += w.iconExtra;
+          } else if (w.type === 'emp') {
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('⚡', cursorX - 2, 1);
+            cursorX += w.iconExtra;
+          }
+
+          const typedPart = w.text.slice(0, w.typedIndex);
+          const restPart = w.text.slice(w.typedIndex);
+
+          if (typedPart.length > 0) {
+            ctx.shadowColor = '#00f5d4';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = '#00f5d4';
+            ctx.fillText(typedPart, cursorX, 1);
+            cursorX += ctx.measureText(typedPart).width;
+            ctx.shadowBlur = 0;
+          }
+
+          if (restPart.length > 0) {
+            ctx.fillStyle = w.type === 'emp' ? '#fef08a' : w.type === 'freeze' ? '#e0f2fe' : '#f8fafc';
+            ctx.fillText(restPart, cursorX, 1);
+          }
+
+          ctx.restore();
+        }
+
+        // 7. Particles
+        for (const p of state.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 8. Floating Score / Power-Up Texts
+        for (const ft of state.floatingTexts) {
+          const alpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '800 14px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.shadowColor = ft.color;
+          ctx.shadowBlur = 8;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        // 9. Neon Laser Cannon at Bottom Center
+        const cannonX = canvasWidth / 2;
+        const cannonY = dangerY + 6;
+        ctx.save();
+        ctx.translate(cannonX, cannonY);
+
+        // Turret Barrel
+        ctx.save();
+        ctx.rotate(state.turretAngle);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = state.lastErrorFlash > 0 ? '#f43f5e' : '#00f5d4';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = state.lastErrorFlash > 0 ? '#f43f5e' : '#00f5d4';
+        ctx.shadowBlur = 10;
+        drawRoundedRect(0, -5, 22, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Muzzle Flash
+        if (state.muzzleFlash > 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#00f5d4';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(24, 0, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Cannon Base Dome
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(0, 2, 14, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Core LED
+        ctx.fillStyle = state.lastErrorFlash > 0 ? '#f43f5e' : '#00f5d4';
+        ctx.beginPath();
+        ctx.arc(0, -2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        update(dt);
+        render(now);
+        requestAnimationFrame(gameLoop);
+      }
+
+      /* =======================================================
+         13. INPUT & EVENT LISTENERS (MOBILE + DESKTOP UNIFIED)
+         ======================================================= */
+      // Mobile soft keyboard input handler
+      typingInput.addEventListener('input', () => {
+        if (state.mode !== 'playing') {
+          typingInput.value = '';
+          return;
+        }
+        const raw = typingInput.value;
+        typingInput.value = '';
+        if (!raw) return;
+
+        // Process each alphabetic character entered (handles fast mobile typing)
+        for (const ch of raw) {
+          if (/^[a-zA-Z]$/.test(ch)) {
+            processCharacter(ch);
+          }
+        }
+      });
+
+      // Keep mobile keyboard easily re-openable by tapping the arena or bottom bar while playing
+      inputMonitor.addEventListener('click', () => {
+        if (state.mode === 'playing') {
+          typingInput.focus({ preventScroll: true });
+        }
+      });
+
+      canvas.addEventListener('click', () => {
+        if (state.mode === 'playing') {
+          focusMobileInputIfNeeded();
+        }
+      });
+
+      btnUnlock.addEventListener('click', () => {
+        cancelTargetLock();
+        if (state.mode === 'playing') {
+          focusMobileInputIfNeeded();
+        }
+      });
+
+      // Desktop physical keyboard handler (works without clicking input!)
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (e.key === 'Escape') {
+          if (state.mode === 'playing') {
+            e.preventDefault();
+            if (state.lockedWord) {
+              cancelTargetLock();
+            } else {
+              pauseGame();
+            }
+          } else if (state.mode === 'paused') {
+            e.preventDefault();
+            resumeGame();
+          }
+          return;
+        }
+
+        if (state.mode !== 'playing') return;
+
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          cancelTargetLock();
+          return;
+        }
+
+        // If typingInput is currently focused, let its `input` event handle letters to prevent double input
+        if (document.activeElement === typingInput) return;
+
+        if (e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
+          e.preventDefault();
+          processCharacter(e.key);
+        }
+      });
+
+      // Category Selector
+      document.querySelectorAll('#category-selector button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#category-selector button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedCategory = btn.dataset.category;
+        });
+      });
+
+      // Difficulty Selector
+      document.querySelectorAll('#difficulty-selector button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#difficulty-selector button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedDifficulty = btn.dataset.diff;
+        });
+      });
+
+      // Top HUD Buttons
+      btnMute.addEventListener('click', () => {
+        sound.toggleMute();
+        updateSoundIcon();
+      });
+
+      btnPause.addEventListener('click', () => {
+        if (state.mode === 'playing') pauseGame();
+        else if (state.mode === 'paused') resumeGame();
+      });
+
+      // Menu & Overlay Buttons
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnMenuPause.addEventListener('click', showMainMenu);
+      btnPlayAgain.addEventListener('click', startGame);
+      btnMenuGo.addEventListener('click', showMainMenu);
+
+      /* =======================================================
+         14. BOOTSTRAP ON WINDOW LOAD
+         ======================================================= */
+      window.onload = function () {
+        updateSoundIcon();
+        updateRecordsUI();
+        syncViewportHeight();
+        updateHUD();
+        updateTypedPreview();
+        lastFrameTime = performance.now();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
