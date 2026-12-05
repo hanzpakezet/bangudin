@@ -1,20 +1,52 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Blog - Bangudin</title>
+  <title>Mini Game - Bangudin</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="../assets/img/logo-web.png" type="image/png">
   <link href="../assets/css/style.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+    }
+    .game-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .game-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1) !important;
+    }
+    .game-thumb {
+      height: 170px;
+      object-fit: cover;
+      width: 100%;
+    }
+    .game-banner {
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 3.2rem;
+    }
+    .filter-btn.active {
+      background-color: #0d6efd;
+      color: #fff;
+      border-color: #0d6efd;
+    }
+  </style>
 </head>
 <body>
   <!-- NAV -->
   <nav id="mainNav" class="navbar navbar-expand-lg navbar-light fixed-top bg-white shadow-sm">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="index.html#home">Bang Udin</a>
+      <a class="navbar-brand fw-bold" href="../index.html#home">Bang Udin</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent" aria-controls="navContent" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -26,7 +58,7 @@
           <li class="nav-item"><a class="nav-link" href="../index.html#skills">Skills</a></li>
           <li class="nav-item"><a class="nav-link" href="../index.html#portfolio">Portfolio</a></li>
           <li class="nav-item"><a class="nav-link" href="../index.html#resume">Resume</a></li>
-          <li class="nav-item"><a class="nav-link" href="../index.html/#blog">Blog</a></li>
+          <li class="nav-item"><a class="nav-link" href="../index.html#blog">Blog</a></li>
           <li class="nav-item"><a class="nav-link active" href="../game/index.html">Mini Game</a></li>
           <li class="nav-item"><a class="nav-link" href="../index.html#contact">Contact</a></li>
         </ul>
@@ -34,58 +66,297 @@
     </div>
   </nav>
 
-  <!-- BLOG SECTION -->
-  <section id="blog" class="section bg-light" style="padding-top:120px;">
+  <!-- GAME SECTION -->
+  <section id="games" class="section bg-light pb-5" style="padding-top:110px;">
     <div class="container">
-      <div class="text-center mb-5">
-        <h2>Game Buatan Saya</h2>
-        <p class="text-secondary">Update kalo pas admin gabut</p>
+      <div class="text-center mb-4">
+        <h2 class="fw-bold">Game Buatan Saya</h2>
+        <p class="text-secondary mb-3">Update kalo pas admin gabut · Total 18 Mini Game</p>
+
+        <!-- FILTER KATEGORI -->
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 filter-btn active" data-filter="all">Semua</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 filter-btn" data-filter="arcade">Arcade</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 filter-btn" data-filter="puzzle">Puzzle & Kata</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 filter-btn" data-filter="papan">Papan</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 filter-btn" data-filter="edukasi">Edukasi</button>
+        </div>
       </div>
-      <div class="row g-4">
-        
-        <!-- DAFTAR ARTIKEL DISINI -->
-        <div class="col-md-6 col-lg-4">
-          <article class="card h-100 border-0 shadow-sm">
-            <img class="card-img-top" src="../assets/img/balap-mtk.jpeg" alt="blog">
-            <div class="card-body">
-              <h6 class="card-title">Balap Mobil Matematika</h6>
-              <p class="card-text text-secondary">Jawab Pertanyaan agar mobil mencapai finish</p>
-              <a class="stretched-link" href="balap-mobil-matematika/">Mainkan Game</a>
+
+      <div class="row g-4" id="gameGrid">
+
+        <!-- 1. Snake Modern -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="arcade">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #10b981, #047857);">
+              <i class="fa-solid fa-staff-snake"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-success-subtle text-success align-self-start mb-2">Arcade</span>
+              <h6 class="card-title fw-bold">Snake Modern</h6>
+              <p class="card-text text-secondary small flex-grow-1">Makan buah, kumpulkan power-up, dan cetak skor tertinggi.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="snake-game/">Mainkan</a>
             </div>
           </article>
         </div>
-        
-        <div class="col-md-6 col-lg-4">
-          <article class="card h-100 border-0 shadow-sm">
-            <img class="card-img-top" src="../assets/img/tarik-mtk.jpeg" alt="blog">
-            <div class="card-body">
-              <h6 class="card-title">Tarik Tambang Matematika</h6>
-              <p class="card-text text-secondary">Jawab Pertanyaan untuk menarik tambang</p>
-              <a class="stretched-link" href="tarik-tambang-matematika/">Mainkan Sekarang</a>
+
+        <!-- 2. Endless Runner -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="arcade">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+              <i class="fa-solid fa-person-running"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-success-subtle text-success align-self-start mb-2">Arcade</span>
+              <h6 class="card-title fw-bold">Endless Runner</h6>
+              <p class="card-text text-secondary small flex-grow-1">Lompat dan menunduk hindari rintangan tanpa henti.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="runner/">Mainkan</a>
             </div>
           </article>
         </div>
-        
-        <div class="col-md-6 col-lg-4">
-          <article class="card h-100 border-0 shadow-sm">
-            <img class="card-img-top" src="../assets/img/tarik-pai.jpeg" alt="blog">
-            <div class="card-body">
-              <h6 class="card-title">Tarik Tambang PAI</h6>
-              <p class="card-text text-secondary">Jawab Pertanyaan untuk menarik tambang</p>
-              <a class="stretched-link" href="tarik-tambang-pai/">Mainkan Sekarang</a>
+
+        <!-- 3. Wall Break / Brick Breaker -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="arcade">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #f97316, #c2410c);">
+              <i class="fa-solid fa-cubes"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-success-subtle text-success align-self-start mb-2">Arcade</span>
+              <h6 class="card-title fw-bold">Brick Breaker</h6>
+              <p class="card-text text-secondary small flex-grow-1">Pantulkan bola untuk menghancurkan semua blok neon.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="wall-break/">Mainkan</a>
             </div>
           </article>
         </div>
-        <!-- END OF ARTIKEL -->
-        
+
+        <!-- 4. Memory Card Match -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="puzzle">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #ec4899, #be185d);">
+              <i class="fa-solid fa-clone"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Puzzle & Kata</span>
+              <h6 class="card-title fw-bold">Memory Card Match</h6>
+              <p class="card-text text-secondary small flex-grow-1">Cocokkan semua pasangan kartu dengan langkah tersedikit.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="card-match/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 5. Minesweeper -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="puzzle">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #ef4444, #991b1b);">
+              <i class="fa-solid fa-bomb"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Puzzle & Kata</span>
+              <h6 class="card-title fw-bold">Minesweeper</h6>
+              <p class="card-text text-secondary small flex-grow-1">Tebak lokasi ranjau berdasarkan petunjuk angka di sekitar.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="minesweeper/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 6. Sudoku -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="puzzle">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #6366f1, #4338ca);">
+              <i class="fa-solid fa-table-cells"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Puzzle & Kata</span>
+              <h6 class="card-title fw-bold">Sudoku Modern</h6>
+              <p class="card-text text-secondary small flex-grow-1">Asah logika dengan teka-teki angka klasik 9x9.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="sudoku/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 7. Sliding Puzzle -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="puzzle">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #14b8a6, #0f766e);">
+              <i class="fa-solid fa-puzzle-piece"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Puzzle & Kata</span>
+              <h6 class="card-title fw-bold">Sliding Puzzle</h6>
+              <p class="card-text text-secondary small flex-grow-1">Geser potongan angka atau foto sendiri hingga tersusun utuh.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="puzzle/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 8. Hangman -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="puzzle">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);">
+              <i class="fa-solid fa-font"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Puzzle & Kata</span>
+              <h6 class="card-title fw-bold">Hangman</h6>
+              <p class="card-text text-secondary small flex-grow-1">Tebak kata rahasia sebelum kesempatanmu habis.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="hangman/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 9. Typing Speed Battle -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="puzzle">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #06b6d4, #0e7490);">
+              <i class="fa-solid fa-keyboard"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Puzzle & Kata</span>
+              <h6 class="card-title fw-bold">Typing Speed Battle</h6>
+              <p class="card-text text-secondary small flex-grow-1">Ketik kata yang jatuh secepat mungkin sebelum menyentuh dasar.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="type-speed/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 10. Tic-Tac-Toe -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="papan">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #a855f7, #7e22ce);">
+              <i class="fa-solid fa-hashtag"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-warning-subtle text-warning-emphasis align-self-start mb-2">Papan</span>
+              <h6 class="card-title fw-bold">Tic-Tac-Toe</h6>
+              <p class="card-text text-secondary small flex-grow-1">Main 2 pemain atau tantang AI Minimax yang tak terkalahkan.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="tic-tac-toe/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 11. Checkers / Dam -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="papan">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #f43f5e, #be123c);">
+              <i class="fa-solid fa-chess-board"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-warning-subtle text-warning-emphasis align-self-start mb-2">Papan</span>
+              <h6 class="card-title fw-bold">Dam-Daman (Checkers)</h6>
+              <p class="card-text text-secondary small flex-grow-1">Permainan papan taktis 8x8 untuk 2 pemain atau VS AI.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="dam/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 12. Catur Mini -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="papan">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #334155, #0f172a);">
+              <i class="fa-solid fa-chess-knight"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-warning-subtle text-warning-emphasis align-self-start mb-2">Papan</span>
+              <h6 class="card-title fw-bold">Catur Mini 5x5</h6>
+              <p class="card-text text-secondary small flex-grow-1">Duel catur cepat 5x5 yang seru untuk 2 pemain atau VS AI.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="catur-mini/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 13. Kuis Cepat / Trivia -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="edukasi">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #eab308, #ca8a04);">
+              <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-primary-subtle text-primary align-self-start mb-2">Edukasi</span>
+              <h6 class="card-title fw-bold">Kuis Cepat / Trivia</h6>
+              <p class="card-text text-secondary small flex-grow-1">Jawab soal pilihan ganda dengan timer ketat dan sistem streak.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="kuis/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 14. Balap Mobil Matematika -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="edukasi">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <img class="game-thumb" src="../assets/img/balap-mtk.jpeg" alt="Balap Mobil Matematika">
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-primary-subtle text-primary align-self-start mb-2">Edukasi</span>
+              <h6 class="card-title fw-bold">Balap Mobil Matematika</h6>
+              <p class="card-text text-secondary small flex-grow-1">Jawab pertanyaan agar mobil melaju mencapai garis finish.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="balap-mobil-matematika/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 15. Balap Karung Matematika -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="edukasi">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #22c55e, #15803d);">
+              <i class="fa-solid fa-calculator"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-primary-subtle text-primary align-self-start mb-2">Edukasi</span>
+              <h6 class="card-title fw-bold">Balap Karung Matematika</h6>
+              <p class="card-text text-secondary small flex-grow-1">Adu cepat jawab soal matematika sambil balap karung.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="balap-karung-matematika/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 16. Tarik Tambang Matematika -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="edukasi">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <img class="game-thumb" src="../assets/img/tarik-mtk.jpeg" alt="Tarik Tambang Matematika">
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-primary-subtle text-primary align-self-start mb-2">Edukasi</span>
+              <h6 class="card-title fw-bold">Tarik Tambang Matematika</h6>
+              <p class="card-text text-secondary small flex-grow-1">Jawab pertanyaan dengan cepat untuk menarik tambang lawan.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="tarik-tambang-matematika/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 17. Tarik Tambang PAI -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="edukasi">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <img class="game-thumb" src="../assets/img/tarik-pai.jpeg" alt="Tarik Tambang PAI">
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-primary-subtle text-primary align-self-start mb-2">Edukasi</span>
+              <h6 class="card-title fw-bold">Tarik Tambang PAI</h6>
+              <p class="card-text text-secondary small flex-grow-1">Adu pengetahuan Pendidikan Agama Islam lewat tarik tambang.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="tarik-tambang-pai/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 18. War Akhlak -->
+        <div class="col-6 col-md-4 col-lg-3 game-item" data-category="edukasi">
+          <article class="card h-100 border-0 shadow-sm game-card">
+            <div class="game-banner" style="background: linear-gradient(135deg, #0ea5e9, #0369a1);">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-primary-subtle text-primary align-self-start mb-2">Edukasi</span>
+              <h6 class="card-title fw-bold">War Akhlak</h6>
+              <p class="card-text text-secondary small flex-grow-1">Uji wawasan akhlak mulia dalam permainan seru dan interaktif.</p>
+              <a class="btn btn-primary btn-sm w-100 stretched-link mt-2" href="war-akhlak/">Mainkan</a>
+            </div>
+          </article>
+        </div>
+
       </div>
     </div>
   </section>
 
   <!-- FOOTER -->
-  <footer class="bg-dark text-white text-center py-4 mt-5">
+  <footer class="bg-dark text-white text-center py-4">
     <div class="container">
-      <p class="mb-1">&copy; 2025 Bangudin.my.id · All Rights Reserved</p>
+      <p class="mb-1">&copy; 2026 Bangudin.my.id · All Rights Reserved</p>
       <div class="socials">
         <a href="https://facebook.com/kangmacull19" class="text-white me-3"><i class="fa-brands fa-facebook"></i></a>
         <a href="https://hanzpakezet.github.io" class="text-white me-3"><i class="fa-brands fa-github"></i></a>
@@ -97,5 +368,26 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Script filter kategori ringan
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const gameItems = document.querySelectorAll('.game-item');
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.getAttribute('data-filter');
+
+        gameItems.forEach(item => {
+          if (filter === 'all' || item.getAttribute('data-category') === filter) {
+            item.style.display = '';
+          } else {
+            item.style.display = 'none';
+          }
+        });
+      });
+    });
+  </script>
 </body>
 </html>
