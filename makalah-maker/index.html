@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makalah Maker — Generator Makalah Akademik Otomatis (.docx)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter untuk UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Library docx.js v8.5.0 (UMD via jsDelivr CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serifDoc: ['"Times New Roman"', 'Times', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Gaya khusus untuk simulasi kertas A4 pada Live Preview */
+    .a4-sheet {
+      font-family: "Times New Roman", Times, serif;
+      color: #000000;
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 794px; /* ~21cm pada 96dpi */
+      min-height: 1050px; /* Proporsi mendekati 29.7cm */
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+      position: relative;
+      box-sizing: border-box;
+      line-height: 1.5;
+      font-size: 15px; /* ~12pt visual */
+    }
+
+    /* Margin standar makalah: Kiri 4cm (~19%), Kanan 3cm (~14.3%), Atas 3cm/4cm, Bawah 3cm */
+    .a4-front {
+      padding: 10.5% 11% 10.5% 15.5%;
+    }
+    .a4-body {
+      padding: 13.5% 11% 10.5% 15.5%;
+    }
+
+    @media (max-width: 640px) {
+      .a4-sheet {
+        min-height: 620px;
+        font-size: 13px;
+      }
+      .a4-front {
+        padding: 28px 24px 32px 34px;
+      }
+      .a4-body {
+        padding: 36px 24px 32px 34px;
+      }
+    }
+
+    /* Paragraf akademik dengan indentasi baris pertama 1,27 cm */
+    .doc-para {
+      text-align: justify;
+      text-indent: 1.27cm;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Hanging indent 1,27 cm untuk Daftar Pustaka */
+    .doc-bib {
+      text-align: justify;
+      padding-left: 1.27cm;
+      text-indent: -1.27cm;
+      margin-bottom: 0.45rem;
+    }
+
+    /* Titik-titik pemisah (dot leader) Daftar Isi */
+    .toc-row {
+      display: flex;
+      align-items: baseline;
+      width: 100%;
+      margin-bottom: 0.25rem;
+    }
+    .toc-dots {
+      flex: 1;
+      border-bottom: 1px dotted #000;
+      margin: 0 6px;
+      min-width: 24px;
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- Toast Notification Container (Pengganti alert()) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header Navigasi Utama -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
+          <!-- Ikon Dokumen SVG -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            Makalah Maker
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">Penyusun Makalah Otomatis • Siap Cetak A4 (.docx)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="btnFillSample" class="px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Isi Contoh</span>
+        </button>
+
+        <button type="button" id="btnDownloadTop" disabled class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Unduh Word (.docx)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Mobile untuk beralih antara Formulir & Pratinjau -->
+    <div class="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-2 flex gap-2">
+      <button type="button" id="tabFormMobile" class="flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white shadow-sm transition">
+        1. Formulir Isian
+      </button>
+      <button type="button" id="tabPreviewMobile" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-600 border border-slate-200 transition">
+        2. Pratinjau A4
+      </button>
+    </div>
+  </header>
+
+  <!-- Konten Utama Split Layout -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- PANEL KIRI: FORMULIR ISIAN -->
+    <section id="formPanel" class="lg:col-span-5 xl:col-span-4 space-y-5">
+      <form id="makalahForm" class="space-y-5" novalidate>
+
+        <!-- KELOMPOK A: IDENTITAS MAKALAH -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">A</span>
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Identitas Makalah</h2>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- 1. Jenjang Pendidikan -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-2">
+                1. Jenjang Pendidikan <span class="text-rose-500">*</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="jenjang" value="Kuliah" checked class="peer sr-only" />
+                  <div class="px-3 py-2.5 text-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition">
+                    🎓 Kuliah
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="jenjang" value="Sekolah" class="peer sr-only" />
+                  <div class="px-3 py-2.5 text-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition">
+                    🏫 Sekolah
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. Judul Makalah -->
+            <div>
+              <label for="judul" class="block text-xs font-bold text-slate-700 mb-1.5">
+                2. Judul Makalah <span class="text-rose-500">*</span>
+              </label>
+              <input type="text" id="judul" required placeholder="Contoh: Peran Kecerdasan Buatan dalam Transformasi Pendidikan"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+            </div>
+
+            <!-- 3. Mata Kuliah / Mata Pelajaran -->
+            <div>
+              <label for="mapel" id="labelMapel" class="block text-xs font-bold text-slate-700 mb-1.5">
+                3. Mata Kuliah <span class="text-rose-500">*</span>
+              </label>
+              <input type="text" id="mapel" required placeholder="Contoh: Teknologi Pendidikan"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+            </div>
+
+            <!-- 4. Dosen Pengampu / Guru Pengampu -->
+            <div>
+              <label for="pengampu" id="labelPengampu" class="block text-xs font-bold text-slate-700 mb-1.5">
+                4. Dosen Pengampu <span class="text-rose-500">*</span>
+              </label>
+              <input type="text" id="pengampu" required placeholder="Contoh: Dr. H. Ahmad Syafii, M.Pd."
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+            </div>
+
+            <!-- 5. Penyusun (Berpasangan Nama & NIM/NIS) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold text-slate-700">
+                  5. Penyusun (<span id="labelIdType">Nama &amp; NIM</span>) <span class="text-rose-500">*</span>
+                </label>
+                <button type="button" id="btnAddAuthor" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition">
+                  + Tambah Penyusun
+                </button>
+              </div>
+              <div id="authorsList" class="space-y-2">
+                <!-- Baris penyusun dirender dinamis oleh JS -->
+              </div>
+            </div>
+
+            <!-- 6. Instansi (Dinamis sesuai Jenjang) -->
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+              <div class="text-xs font-bold text-slate-700">
+                6. Instansi <span class="text-rose-500">*</span>
+              </div>
+
+              <!-- Field Kuliah -->
+              <div id="instansiKuliah" class="space-y-2.5">
+                <div>
+                  <label for="prodi" class="block text-[11px] font-semibold text-slate-600 mb-1">Program Studi <span class="text-rose-500">*</span></label>
+                  <input type="text" id="prodi" placeholder="Contoh: Pendidikan Agama Islam"
+                    class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                </div>
+                <div>
+                  <label for="fakultas" class="block text-[11px] font-semibold text-slate-600 mb-1">Fakultas <span class="text-rose-500">*</span></label>
+                  <input type="text" id="fakultas" placeholder="Contoh: Fakultas Tarbiyah dan Ilmu Keguruan"
+                    class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                </div>
+                <div>
+                  <label for="universitas" class="block text-[11px] font-semibold text-slate-600 mb-1">Universitas / Institut <span class="text-rose-500">*</span></label>
+                  <input type="text" id="universitas" placeholder="Contoh: Institut Agama Islam KH. Sufyan Tsauri Majenang"
+                    class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                </div>
+              </div>
+
+              <!-- Field Sekolah -->
+              <div id="instansiSekolah" class="space-y-2.5 hidden">
+                <div>
+                  <label for="namaSekolah" class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Sekolah <span class="text-rose-500">*</span></label>
+                  <input type="text" id="namaSekolah" placeholder="Contoh: SMA Negeri 1 Majenang"
+                    class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                </div>
+                <div>
+                  <label for="kelas" class="block text-[11px] font-semibold text-slate-600 mb-1">Kelas (Opsional)</label>
+                  <input type="text" id="kelas" placeholder="Contoh: Kelas XI IPA 2"
+                    class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 7 & 8. Tahun & Kota/Tanggal -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="tahun" id="labelTahun" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  7. Tahun Akademik <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="tahun" required value="2026" placeholder="2026 atau 2026/2027"
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+              </div>
+              <div>
+                <label for="kotaTanggal" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  8. Kota &amp; Tanggal <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="kotaTanggal" required value="Majenang, Desember 2026" placeholder="Majenang, Desember 2026"
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+              </div>
+            </div>
+
+            <!-- 9. Logo Lembaga -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-2">
+                9. Logo Lembaga (Opsional)
+              </label>
+              <div class="space-y-2">
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+                  <input type="radio" name="logoMode" value="none" class="accent-blue-600 w-4 h-4" />
+                  <span class="text-xs font-medium text-slate-700">Tanpa Logo (Beri Spasi Kosong ±6 cm di Cover)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+                  <input type="radio" name="logoMode" value="default" checked class="accent-blue-600 w-4 h-4" />
+                  <span class="text-xs font-medium text-slate-700">Logo Default (INSIMA)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+                  <input type="radio" name="logoMode" value="upload" class="accent-blue-600 w-4 h-4" />
+                  <span class="text-xs font-medium text-slate-700">Upload Logo Sendiri (PNG/JPG)</span>
+                </label>
+              </div>
+
+              <!-- Input Upload Logo -->
+              <div id="logoUploadBox" class="mt-2.5 hidden p-3 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/jpg" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+                <div id="logoUploadPreviewWrap" class="mt-2.5 hidden items-center gap-3">
+                  <img id="logoUploadPreview" alt="Pratinjau Logo" class="w-14 h-14 object-contain rounded-lg border border-slate-200 bg-white p-1" />
+                  <span class="text-xs text-emerald-700 font-medium">Logo berhasil dimuat &amp; siap dipasang di cover.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KELOMPOK B: PENGATURAN ISI & REFERENSI -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">B</span>
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Pengaturan Isi &amp; Referensi</h2>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- 10. Gaya Bahasa -->
+            <div>
+              <label for="gayaBahasa" class="block text-xs font-bold text-slate-700 mb-1.5">
+                10. Gaya Bahasa
+              </label>
+              <select id="gayaBahasa" class="w-full px-3.5 py-2.5 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+                <option value="Akademis Formal (Mahasiswa)" selected>Akademis Formal (Mahasiswa)</option>
+                <option value="Sederhana (Mudah dipahami siswa SMA)">Sederhana (Mudah dipahami siswa SMA)</option>
+              </select>
+            </div>
+
+            <!-- 11. Rumusan Masalah -->
+            <div>
+              <label for="rumusanMode" class="block text-xs font-bold text-slate-700 mb-1.5">
+                11. Rumusan Masalah
+              </label>
+              <select id="rumusanMode" class="w-full px-3.5 py-2.5 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+                <option value="otomatis">Otomatis (Disusun AI sesuai judul)</option>
+                <option value="manual">Isi Sendiri</option>
+              </select>
+              <div id="rumusanManualBox" class="mt-2 hidden">
+                <textarea id="rumusanManualText" rows="3" placeholder="Tulis satu rumusan masalah per baris, misal:&#10;Apa pengertian kecerdasan buatan?&#10;Bagaimana dampaknya terhadap pembelajaran?"
+                  class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"></textarea>
+              </div>
+            </div>
+
+            <!-- 12. Poin-Poin Pembahasan -->
+            <div>
+              <label for="poinMode" class="block text-xs font-bold text-slate-700 mb-1.5">
+                12. Poin-Poin Pembahasan (BAB II)
+              </label>
+              <select id="poinMode" class="w-full px-3.5 py-2.5 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+                <option value="otomatis">Otomatis (Disusun AI secara sistematis)</option>
+                <option value="manual">Tentukan Sendiri</option>
+              </select>
+              <div id="poinManualBox" class="mt-2 hidden">
+                <textarea id="poinManualText" rows="3" placeholder="Tulis satu judul sub-bab per baris, misal:&#10;Konsep Dasar Kecerdasan Buatan&#10;Implementasi AI di Dunia Pendidikan&#10;Tantangan dan Etika Penggunaan AI"
+                  class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"></textarea>
+              </div>
+            </div>
+
+            <!-- 13. Sumber Pustaka -->
+            <div>
+              <label for="pustakaMode" class="block text-xs font-bold text-slate-700 mb-1.5">
+                13. Sumber Pustaka
+              </label>
+              <select id="pustakaMode" class="w-full px-3.5 py-2.5 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+                <option value="Otomatis">Otomatis</option>
+                <option value="Dalam Negeri (Indonesia saja)">Dalam Negeri (Indonesia saja)</option>
+                <option value="Luar Negeri">Luar Negeri</option>
+                <option value="Campuran">Campuran (Dalam &amp; Luar Negeri)</option>
+                <option value="manual">Upload / Isi Sendiri</option>
+              </select>
+              <div id="pustakaManualBox" class="mt-2 hidden space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <textarea id="pustakaManualText" rows="3" placeholder="Tempel daftar pustaka atau catatan referensi di sini..."
+                  class="w-full px-3 py-2 text-xs bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"></textarea>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Atau unggah file referensi (.txt):</label>
+                  <input type="file" id="pustakaFileInput" accept=".txt" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 14. Footnote (Catatan Kaki) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="footnoteMode" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  14. Footnote (Catatan Kaki)
+                </label>
+                <select id="footnoteMode" class="w-full px-3 py-2.5 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+                  <option value="Otomatis">Otomatis</option>
+                  <option value="Sedikit">Sedikit (3-5 footnote)</option>
+                  <option value="Sedang">Sedang (6-9 footnote)</option>
+                  <option value="Banyak">Banyak (10-14 footnote)</option>
+                </select>
+              </div>
+
+              <!-- 15. Target Jumlah Halaman -->
+              <div>
+                <label for="halamanMode" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  15. Target Jumlah Halaman
+                </label>
+                <select id="halamanMode" class="w-full px-3 py-2.5 text-sm bg-white rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+                  <option value="otomatis">Otomatis (±10-12 hal)</option>
+                  <option value="manual">Tentukan Sendiri</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="halamanManualBox" class="hidden">
+              <label for="targetHalaman" class="block text-xs font-semibold text-slate-600 mb-1">
+                Jumlah Lembar Total (termasuk Cover, Kata Pengantar, Daftar Isi, Isi, &amp; Daftar Pustaka)
+              </label>
+              <input type="number" id="targetHalaman" min="6" max="30" value="12"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TOMBOL AKSI UTAMA -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 sticky bottom-3 z-20">
+          <button type="submit" id="btnGenerate" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+            <svg id="iconSparkles" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+            <svg id="iconSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="btnGenerateText">Buat Makalah</span>
+          </button>
+
+          <p class="text-[11px] text-center text-slate-500">
+            Format output: <strong>A4 • Times New Roman 12pt • Spasi 1,5 • Margin 4-4-3-3 cm</strong>
+          </p>
+        </div>
+      </form>
+    </section>
+
+    <!-- PANEL KANAN: LIVE PREVIEW A4 -->
+    <section id="previewPanel" class="lg:col-span-7 xl:col-span-8 hidden lg:block space-y-4">
+      <!-- Toolbar Pratinjau -->
+      <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+            Live Preview A4
+          </span>
+          <span id="pageCountBadge" class="text-xs font-medium text-slate-500">
+            Menampilkan Sampul (Siap Generate)
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCopyText" disabled class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Salin Teks</span>
+          </button>
+
+          <button type="button" id="btnDownloadMain" disabled class="px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Unduh Word (.docx)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Indikator Loading Overlay saat Generate -->
+      <div id="loadingBanner" class="hidden bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-5 shadow-md">
+        <div class="flex items-center gap-4">
+          <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-sm font-bold">Sedang Menyusun Makalah dengan Gemini AI...</h3>
+            <p id="loadingStepText" class="text-xs text-blue-100 mt-0.5">
+              Merancang struktur BAB I–III, pembahasan mendalam, catatan kaki, dan daftar pustaka...
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Lembar Kertas A4 -->
+      <div id="previewCanvas" class="flex flex-col items-center gap-6 pb-12">
+        <!-- Lembar A4 dirender di sini secara dinamis -->
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * MAKALAH MAKER — Aplikasi Penyusun Makalah Otomatis + Ekspor Word (.docx)
+     * ============================================================================
+     */
+
+    // Konfigurasi Cloudflare Worker Proxy (Produksi untuk bangudin.my.id, tanpa API Key di sisi klien)
+    const WORKER_PROXY_URL = "https://makalah-proxy.farchanudin19.workers.dev";
+
+    // State Aplikasi Global
+    const state = {
+      authors: [{ nama: "", nomor: "" }],
+      uploadedLogoDataUrl: null,
+      uploadedLogoBytes: null,
+      uploadedLogoDims: { width: 180, height: 180 },
+      generatedData: null,
+      isGenerating: false,
+      estimatedPages: null
+    };
+
+    // SVG Logo Default INSIMA (Kaligrafi Kufi hijau toska + titik emas + "insima" + "MAJENANG CILACAP")
+    const INSIMA_LOGO_SVG = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 510" width="400" height="510">
+        <!-- Kubah & Kaligrafi Kufi INSIMA -->
+        <g fill="#19827F">
+          <!-- Lengkungan kubah luar atas -->
+          <path d="M200 18 L138 66 C126 76 122 92 122 110 L122 256 L142 256 L142 112 C142 98 145 86 155 78 L200 42 L245 78 C255 86 258 98 258 112 L258 256 L278 256 L278 110 C278 92 274 76 262 66 Z"/>
+          <!-- Sayap kubah kiri -->
+          <path d="M108 100 C82 106 68 128 68 158 L68 202 L88 202 L88 158 C88 136 96 124 108 120 Z"/>
+          <!-- Sayap kubah kanan -->
+          <path d="M292 100 C318 106 332 128 332 158 L332 256 L312 256 L312 158 C312 136 304 124 292 120 Z"/>
+
+          <!-- Baris Kaligrafi Atas (dalam kubah) -->
+          <rect x="154" y="108" width="66" height="18"/>
+          <rect x="154" y="108" width="18" height="44"/>
+          <rect x="154" y="134" width="52" height="18"/>
+          <rect x="202" y="134" width="18" height="42"/>
+          <rect x="68" y="158" width="152" height="18"/>
+
+          <!-- Baris Kaligrafi Tengah -->
+          <rect x="154" y="186" width="124" height="18"/>
+          <rect x="284" y="170" width="18" height="34"/>
+          <rect x="68" y="210" width="18" height="46"/>
+          <rect x="98" y="210" width="18" height="46"/>
+          <rect x="154" y="210" width="66" height="18"/>
+          <rect x="154" y="210" width="18" height="46"/>
+          <rect x="202" y="210" width="18" height="46"/>
+          <rect x="154" y="238" width="66" height="18"/>
+          <rect x="234" y="210" width="18" height="46"/>
+          <rect x="234" y="238" width="44" height="18"/>
+          <rect x="122" y="238" width="18" height="34"/>
+          <rect x="68" y="240" width="48" height="18"/>
+
+          <!-- Baris Kaligrafi Bawah (Sufyan) -->
+          <rect x="68" y="274" width="18" height="58"/>
+          <rect x="68" y="314" width="66" height="18"/>
+          <rect x="116" y="274" width="18" height="58"/>
+          <rect x="148" y="274" width="18" height="58"/>
+          <rect x="148" y="294" width="52" height="18"/>
+          <rect x="182" y="274" width="18" height="58"/>
+          <rect x="212" y="294" width="120" height="18"/>
+          <rect x="212" y="294" width="18" height="38"/>
+          <rect x="246" y="274" width="18" height="58"/>
+          <rect x="280" y="274" width="18" height="58"/>
+          <rect x="314" y="274" width="18" height="58"/>
+          <rect x="212" y="314" width="120" height="18"/>
+        </g>
+
+        <!-- Titik-titik Emas Kaligrafi -->
+        <g fill="#C69D3F">
+          <rect x="228" y="108" width="16" height="16"/>
+          <rect x="228" y="132" width="16" height="16"/>
+          <rect x="228" y="156" width="16" height="16"/>
+          <rect x="68" y="184" width="16" height="16"/>
+          <rect x="92" y="184" width="16" height="16"/>
+          <rect x="214" y="268" width="16" height="16"/>
+          <rect x="92" y="286" width="16" height="16"/>
+          <rect x="118" y="340" width="16" height="16"/>
+          <rect x="144" y="340" width="16" height="16"/>
+        </g>
+
+        <!-- Teks "insima" -->
+        <g>
+          <!-- Titik emas di atas huruf i pertama dan kedua -->
+          <circle cx="38" cy="396" r="10.5" fill="#C69D3F"/>
+          <circle cx="204" cy="396" r="10.5" fill="#C69D3F"/>
+          <text x="200" y="458" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="102" font-weight="400" letter-spacing="2" fill="#19827F">&#305;ns&#305;ma</text>
+        </g>
+
+        <!-- Subteks "MAJENANG CILACAP" -->
+        <text x="200" y="494" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="600" letter-spacing="3.5" fill="#19827F">MAJENANG CILACAP</text>
+      </svg>
+    `;
+
+    // =========================================================================
+    // UTILITAS UI & HELPER
+    // =========================================================================
+
+    /**
+     * Menampilkan notifikasi toast (pengganti alert())
+     */
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-emerald-600 text-white border-emerald-700",
+        error: "bg-rose-600 text-white border-rose-700",
+        warning: "bg-amber-500 text-white border-amber-600",
+        info: "bg-slate-800 text-white border-slate-900"
+      };
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-start gap-2.5 transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span class="flex-1 leading-snug">${escapeHtml(message)}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    /**
+     * Escape karakter HTML untuk keamanan rendering pratinjau
+     */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    /**
+     * Membersihkan paragraf Kata Pengantar agar tidak memunculkan duplikasi kota/tanggal
+     * dan memastikan Kata Pengantar tetap ringkas 1 halaman
+     */
+    function sanitizeKataPengantar(paragraphs) {
+      if (!Array.isArray(paragraphs)) return [];
+      const cleaned = paragraphs
+        .map((p) => String(p || "").trim())
+        .filter((p) => p.length > 0)
+        .filter((p) => !/^(majenang|cilacap|jakarta|bandung|yogyakarta|semarang|surabaya|penyusun|penulis|hormat kami)[,\s]/i.test(p))
+        .filter((p) => !/\b(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4}\.?$/i.test(p));
+      return cleaned.slice(0, 3);
+    }
+
+    /**
+     * Mengonversi SVG Logo INSIMA menjadi Uint8Array PNG untuk dimasukkan ke Word (.docx)
+     */
+    function svgToPngBytes(svgString, width = 500, height = 638) {
+      return new Promise((resolve, reject) => {
+        try {
+          const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(svgBlob);
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob((blob) => {
+              if (!blob) return reject(new Error("Gagal mengonversi logo ke PNG."));
+              blob.arrayBuffer().then((buf) => resolve(new Uint8Array(buf))).catch(reject);
+            }, "image/png");
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("Gagal memuat SVG logo default."));
+          };
+          img.src = url;
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    /**
+     * Membaca seluruh nilai formulir saat ini
+     */
+    function getFormValues() {
+      const jenjang = document.querySelector('input[name="jenjang"]:checked')?.value || "Kuliah";
+      const logoMode = document.querySelector('input[name="logoMode"]:checked')?.value || "default";
+
+      return {
+        jenjang,
+        judul: document.getElementById("judul").value.trim(),
+        mapel: document.getElementById("mapel").value.trim(),
+        pengampu: document.getElementById("pengampu").value.trim(),
+        authors: state.authors.map((a) => ({ nama: a.nama.trim(), nomor: a.nomor.trim() })),
+        prodi: document.getElementById("prodi").value.trim(),
+        fakultas: document.getElementById("fakultas").value.trim(),
+        universitas: document.getElementById("universitas").value.trim(),
+        namaSekolah: document.getElementById("namaSekolah").value.trim(),
+        kelas: document.getElementById("kelas").value.trim(),
+        tahun: document.getElementById("tahun").value.trim(),
+        kotaTanggal: document.getElementById("kotaTanggal").value.trim(),
+        logoMode,
+        gayaBahasa: document.getElementById("gayaBahasa").value,
+        rumusanMode: document.getElementById("rumusanMode").value,
+        rumusanManual: document.getElementById("rumusanManualText").value.trim(),
+        poinMode: document.getElementById("poinMode").value,
+        poinManual: document.getElementById("poinManualText").value.trim(),
+        pustakaMode: document.getElementById("pustakaMode").value,
+        pustakaManual: document.getElementById("pustakaManualText").value.trim(),
+        footnoteMode: document.getElementById("footnoteMode").value,
+        halamanMode: document.getElementById("halamanMode").value,
+        targetHalaman: parseInt(document.getElementById("targetHalaman").value, 10) || 12
+      };
+    }
+
+    /**
+     * Memvalidasi seluruh kolom wajib formulir sebelum memulai proses generate
+     */
+    function validateForm(v) {
+      if (!v.judul) return "Judul Makalah wajib diisi.";
+      if (!v.mapel) return `${v.jenjang === "Kuliah" ? "Mata Kuliah" : "Mata Pelajaran"} wajib diisi.`;
+      if (!v.pengampu) return `${v.jenjang === "Kuliah" ? "Dosen Pengampu" : "Guru Pengampu"} wajib diisi.`;
+
+      const validAuthors = v.authors.filter((a) => a.nama && a.nomor);
+      if (validAuthors.length === 0) {
+        return `Minimal satu penyusun (Nama & ${v.jenjang === "Kuliah" ? "NIM" : "NIS"}) wajib diisi lengkap.`;
+      }
+      if (validAuthors.length !== v.authors.length) {
+        return "Lengkapi Nama dan NIM/NIS untuk semua penyusun, atau hapus baris yang kosong.";
+      }
+
+      if (v.jenjang === "Kuliah") {
+        if (!v.prodi) return "Program Studi wajib diisi.";
+        if (!v.fakultas) return "Fakultas wajib diisi.";
+        if (!v.universitas) return "Universitas / Institut wajib diisi.";
+      } else {
+        if (!v.namaSekolah) return "Nama Sekolah wajib diisi.";
+      }
+
+      if (!v.tahun) return "Tahun Ajaran / Tahun Akademik wajib diisi.";
+      if (!v.kotaTanggal) return "Kota & Tanggal wajib diisi.";
+
+      if (v.logoMode === "upload" && !state.uploadedLogoBytes) {
+        return "Anda memilih Upload Logo Sendiri, silakan unggah file gambar PNG/JPG terlebih dahulu.";
+      }
+
+      if (v.halamanMode === "manual" && (isNaN(v.targetHalaman) || v.targetHalaman < 6 || v.targetHalaman > 30)) {
+        return "Target jumlah halaman harus antara 6 sampai 30 lembar.";
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // MANAJEMEN PENYUSUN & PERUBAHAN JENJANG DINAMIS
+    // =========================================================================
+
+    function renderAuthorsInputs() {
+      const jenjang = document.querySelector('input[name="jenjang"]:checked')?.value || "Kuliah";
+      const idLabel = jenjang === "Kuliah" ? "NIM" : "NIS";
+      const container = document.getElementById("authorsList");
+      container.innerHTML = "";
+
+      state.authors.forEach((author, index) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+
+        row.innerHTML = `
+          <input type="text" data-idx="${index}" data-field="nama" value="${escapeHtml(author.nama)}"
+            placeholder="Nama Lengkap"
+            class="author-input flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+          <input type="text" data-idx="${index}" data-field="nomor" value="${escapeHtml(author.nomor)}"
+            placeholder="${idLabel}"
+            class="author-input w-28 sm:w-32 px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+          ${
+            state.authors.length > 1
+              ? `<button type="button" data-remove="${index}" title="Hapus penyusun"
+                   class="btn-remove-author p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition shrink-0">
+                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                   </svg>
+                 </button>`
+              : ""
+          }
+        `;
+        container.appendChild(row);
+      });
+
+      container.querySelectorAll(".author-input").forEach((input) => {
+        input.addEventListener("input", (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          const field = e.target.dataset.field;
+          state.authors[idx][field] = e.target.value;
+          renderPreview();
+        });
+      });
+
+      container.querySelectorAll(".btn-remove-author").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const idx = parseInt(e.currentTarget.dataset.remove, 10);
+          if (state.authors.length > 1) {
+            state.authors.splice(idx, 1);
+            renderAuthorsInputs();
+            renderPreview();
+          }
+        });
+      });
+    }
+
+    function updateJenjangLabels() {
+      const jenjang = document.querySelector('input[name="jenjang"]:checked')?.value || "Kuliah";
+      const isKuliah = jenjang === "Kuliah";
+
+      document.getElementById("labelMapel").innerHTML = `3. ${isKuliah ? "Mata Kuliah" : "Mata Pelajaran"} <span class="text-rose-500">*</span>`;
+      document.getElementById("mapel").placeholder = isKuliah ? "Contoh: Teknologi Pendidikan" : "Contoh: Bahasa Indonesia";
+
+      document.getElementById("labelPengampu").innerHTML = `4. ${isKuliah ? "Dosen Pengampu" : "Guru Pengampu"} <span class="text-rose-500">*</span>`;
+      document.getElementById("pengampu").placeholder = isKuliah ? "Contoh: Dr. H. Ahmad Syafii, M.Pd." : "Contoh: Dra. Siti Aminah";
+
+      document.getElementById("labelIdType").textContent = isKuliah ? "Nama & NIM" : "Nama & NIS";
+      document.getElementById("labelTahun").innerHTML = `7. ${isKuliah ? "Tahun Akademik" : "Tahun Ajaran"} <span class="text-rose-500">*</span>`;
+
+      document.getElementById("instansiKuliah").classList.toggle("hidden", !isKuliah);
+      document.getElementById("instansiSekolah").classList.toggle("hidden", isKuliah);
+
+      // Sesuaikan default gaya bahasa secara halus
+      const gayaSelect = document.getElementById("gayaBahasa");
+      gayaSelect.value = isKuliah ? "Akademis Formal (Mahasiswa)" : "Sederhana (Mudah dipahami siswa SMA)";
+
+      renderAuthorsInputs();
+      renderPreview();
+    }
+
+    /**
+     * Mengisi formulir dengan data contoh (1 penyusun: Farchanudin)
+     */
+    function fillSampleData() {
+      document.querySelector('input[name="jenjang"][value="Kuliah"]').checked = true;
+      updateJenjangLabels();
+
+      document.getElementById("judul").value = "Peran Kecerdasan Buatan dalam Transformasi Pembelajaran Pendidikan Agama Islam di Era Digital";
+      document.getElementById("mapel").value = "Teknologi Pendidikan";
+      document.getElementById("pengampu").value = "Dr. H. Ahmad Syafii, M.Pd.";
+
+      state.authors = [
+        { nama: "Farchanudin", nomor: "242101155" }
+      ];
+      renderAuthorsInputs();
+
+      document.getElementById("prodi").value = "Pendidikan Agama Islam";
+      document.getElementById("fakultas").value = "Fakultas Tarbiyah dan Ilmu Keguruan";
+      document.getElementById("universitas").value = "Institut Agama Islam KH. Sufyan Tsauri Majenang";
+      document.getElementById("tahun").value = "2026";
+      document.getElementById("kotaTanggal").value = "Majenang, Desember 2026";
+      document.querySelector('input[name="logoMode"][value="default"]').checked = true;
+      document.getElementById("logoUploadBox").classList.add("hidden");
+
+      renderPreview();
+      showToast("Data contoh berhasil diisikan. Klik 'Buat Makalah' untuk mulai menyusun.", "success");
+    }
+
+    // =========================================================================
+    // INTEGRASI GEMINI API VIA CLOUDFLARE WORKER PROXY (MULTI-TAHAP)
+    // =========================================================================
+
+    /**
+     * Memanggil Gemini API melalui Cloudflare Worker Proxy dengan Exponential Backoff & Structured JSON Schema
+     */
+    async function callGeminiWithBackoff(systemInstruction, userPrompt, responseSchema) {
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema,
+          temperature: 0.7,
+          maxOutputTokens: 8192
+        }
+      };
+
+      const delays = [1000, 2000, 4000, 8000];
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(WORKER_PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (response.status === 429 || response.status >= 500) {
+              throw new Error(`Server sibuk (HTTP ${response.status}).`);
+            }
+            const errJson = await response.json().catch(() => ({}));
+            throw new Error(errJson?.error?.message || `Gagal memanggil Worker Proxy (HTTP ${response.status}).`);
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("Respons AI kosong atau tidak lengkap.");
+
+          return JSON.parse(rawText);
+        } catch (err) {
+          // Deteksi error jaringan / CORS (misal jika dibuka dari lokal atau domain selain https://bangudin.my.id)
+          if (err instanceof TypeError && /fetch|network|cors/i.test(err.message)) {
+            throw new Error(
+              "Gagal menghubungi Worker Proxy (kemungkinan terblokir CORS). Pastikan aplikasi ini dibuka melalui https://bangudin.my.id dan Worker Anda aktif."
+            );
+          }
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise((res) => setTimeout(res, delays[attempt]));
+          }
+        }
+      }
+
+      throw lastError || new Error("Gagal terhubung ke Worker Proxy setelah beberapa percobaan.");
+    }
+
+    /**
+     * Menentukan rencana panjang kata, jumlah sub-bab, dan target kata per sub-bab sesuai target halaman
+     */
+    function computeLengthPlan(v) {
+      const targetTotal = v.halamanMode === "manual" ? v.targetHalaman : 11;
+      // Halaman tetap di luar BAB II: Cover(1) + Kata Pengantar(1) + Daftar Isi(1) + BAB I(~1.5-2) + BAB III(1) + Daftar Pustaka(1) = ~6.5-7 hal
+      const bab1Pages = targetTotal >= 16 ? 2.5 : targetTotal >= 12 ? 2 : 1.5;
+      const bab3Pages = targetTotal >= 18 ? 1.5 : 1;
+      const bab2Pages = Math.max(2.5, targetTotal - (4 + bab1Pages + bab3Pages));
+
+      // ~315 kata per halaman A4 spasi 1,5 Times New Roman 12pt
+      const wordsPerPage = 315;
+      const bab1LatarBelakangParas = targetTotal >= 18 ? 6 : targetTotal >= 14 ? 5 : 4;
+
+      let manualTopics = [];
+      if (v.poinMode === "manual" && v.poinManual) {
+        manualTopics = v.poinManual.split("\n").map((s) => s.trim()).filter(Boolean);
+      }
+
+      let numSections = manualTopics.length > 0
+        ? manualTopics.length
+        : Math.min(6, Math.max(3, Math.round(bab2Pages / 2.2)));
+
+      const totalBab2Words = Math.round(bab2Pages * wordsPerPage);
+      const wordsPerSection = Math.max(320, Math.round(totalBab2Words / numSections));
+      const subPoinPerSection = wordsPerSection >= 900 ? 4 : wordsPerSection >= 600 ? 3 : 2;
+      const parasPerSubPoin = wordsPerSection >= 1000 ? 3 : 2;
+
+      // Target footnote total
+      let footnoteTarget = 6;
+      if (v.footnoteMode === "Sedikit") footnoteTarget = 4;
+      else if (v.footnoteMode === "Sedang") footnoteTarget = 8;
+      else if (v.footnoteMode === "Banyak") footnoteTarget = Math.max(12, numSections * 2 + 2);
+      else footnoteTarget = Math.min(14, Math.max(5, Math.round(targetTotal * 0.6)));
+
+      return {
+        targetTotal,
+        bab1LatarBelakangParas,
+        numSections,
+        manualTopics,
+        wordsPerSection,
+        subPoinPerSection,
+        parasPerSubPoin,
+        footnoteTarget
+      };
+    }
+
+    /**
+     * Proses utama menyusun makalah secara multi-tahap agar target halaman terpenuhi
+     */
+    async function generateMakalah(v) {
+      const plan = computeLengthPlan(v);
+      const stepEl = document.getElementById("loadingStepText");
+
+      const systemInstruction = `Anda adalah akademisi dan penulis karya ilmiah profesional Indonesia.
+Tugas Anda adalah menyusun naskah makalah berbahasa Indonesia yang koheren, mendalam, rapi, bebas plagiarisme, dan sesuai standar perguruan tinggi/sekolah Indonesia.
+Gaya bahasa wajib: ${v.gayaBahasa}.
+Jenjang: ${v.jenjang}.
+JANGAN menulis nomor bab/huruf abjad di dalam judul sub-bab (misal jangan tulis "A. Konsep", cukup tulis "Konsep").
+JANGAN menulis kota, tanggal, atau kata "Penyusun" di akhir paragraf Kata Pengantar.`;
+
+      // -----------------------------------------------------------------------
+      // TAHAP 1: Kerangka & Bagian Inti (Kata Pengantar, BAB I, Rencana BAB II, BAB III, Daftar Pustaka)
+      // -----------------------------------------------------------------------
+      stepEl.textContent = `Tahap 1/${plan.numSections + 1}: Menyusun Kata Pengantar, BAB I, Kerangka BAB II, BAB III, dan Daftar Pustaka...`;
+
+      const rumusanInstr = v.rumusanMode === "manual" && v.rumusanManual
+        ? `Gunakan rumusan masalah berikut persis sesuai daftar:\n${v.rumusanManual}`
+        : `Susun ${Math.min(5, Math.max(3, plan.numSections))} rumusan masalah yang relevan dalam bentuk kalimat tanya.`;
+
+      const poinInstr = plan.manualTopics.length > 0
+        ? `Gunakan daftar judul sub-bab BAB II berikut persis (${plan.manualTopics.length} sub-bab):\n${plan.manualTopics.map((t, i) => `${i + 1}. ${t}`).join("\n")}`
+        : `Buat tepat ${plan.numSections} judul sub-bab BAB II yang sistematis dan menjawab seluruh rumusan masalah.`;
+
+      let pustakaInstr = `Sertakan minimal ${Math.max(7, plan.numSections + 4)} referensi akademik kredibel (buku/jurnal) dalam format Daftar Pustaka Indonesia (APA/Chicago konsisten) yang terurut abjad.`;
+      if (v.pustakaMode === "Dalam Negeri (Indonesia saja)") {
+        pustakaInstr += " Semua sumber wajib dari penulis/penerbit/jurnal Indonesia.";
+      } else if (v.pustakaMode === "Luar Negeri") {
+        pustakaInstr += " Semua sumber wajib dari penulis/penerbit/jurnal internasional (luar negeri).";
+      } else if (v.pustakaMode === "Campuran") {
+        pustakaInstr += " Kombinasikan secara seimbang sumber dari dalam negeri (Indonesia) dan luar negeri.";
+      } else if (v.pustakaMode === "manual" && v.pustakaManual) {
+        pustakaInstr = `Gunakan dan rapikan daftar pustaka berikut ke dalam format standar urut abjad (boleh lengkapi jika kurang):\n${v.pustakaManual}`;
+      }
+
+      const stage1Schema = {
+        type: "OBJECT",
+        properties: {
+          kataPengantar: {
+            type: "ARRAY",
+            items: { type: "STRING" },
+            description: "Tepat 3 paragraf ringkas Kata Pengantar agar pas 1 halaman A4. Tanpa kota/tanggal/tanda tangan."
+          },
+          bab1: {
+            type: "OBJECT",
+            properties: {
+              latarBelakang: { type: "ARRAY", items: { type: "STRING" } },
+              rumusanMasalah: { type: "ARRAY", items: { type: "STRING" } },
+              tujuanPenulisan: { type: "ARRAY", items: { type: "STRING" } }
+            },
+            required: ["latarBelakang", "rumusanMasalah", "tujuanPenulisan"]
+          },
+          bab2Outline: {
+            type: "ARRAY",
+            items: { type: "STRING" },
+            description: "Daftar judul sub-bab untuk BAB II tanpa huruf A/B/C."
+          },
+          bab3: {
+            type: "OBJECT",
+            properties: {
+              kesimpulan: { type: "ARRAY", items: { type: "STRING" } },
+              saran: { type: "ARRAY", items: { type: "STRING" } }
+            },
+            required: ["kesimpulan", "saran"]
+          },
+          daftarPustaka: {
+            type: "ARRAY",
+            items: { type: "STRING" }
+          }
+        },
+        required: ["kataPengantar", "bab1", "bab2Outline", "bab3", "daftarPustaka"]
+      };
+
+      const stage1Prompt = `Susun bagian awal, kerangka BAB II, BAB III, dan Daftar Pustaka untuk makalah berikut:
+- Judul: ${v.judul}
+- ${v.jenjang === "Kuliah" ? "Mata Kuliah" : "Mata Pelajaran"}: ${v.mapel}
+- ${v.jenjang === "Kuliah" ? "Dosen Pengampu" : "Guru Pengampu"}: ${v.pengampu}
+- Target total halaman makalah: ±${plan.targetTotal} halaman A4.
+
+Ketentuan khusus:
+1. kataPengantar: Buat TEPAT 3 paragraf ringkas (masing-masing 3-4 kalimat) meliputi puji syukur, ucapan terima kasih kepada ${v.pengampu} dan semua pihak, serta harapan saran/kritik. JANGAN tulis kota, tanggal, atau kata "Penyusun".
+2. bab1.latarBelakang: Tulis ${plan.bab1LatarBelakangParas} paragraf yang panjang, kaya analisis, dan argumentatif (masing-masing 5-7 kalimat).
+3. bab1.rumusanMasalah: ${rumusanInstr}
+4. bab1.tujuanPenulisan: Selaras dengan rumusan masalah.
+5. bab2Outline: ${poinInstr}
+6. bab3.kesimpulan: Tulis ${plan.targetTotal >= 16 ? 3 : 2} paragraf kesimpulan yang padat dan menjawab rumusan masalah.
+7. bab3.saran: Tulis 2 paragraf saran yang konstruktif.
+8. daftarPustaka: ${pustakaInstr}`;
+
+      const baseData = await callGeminiWithBackoff(systemInstruction, stage1Prompt, stage1Schema);
+
+      // Pastikan daftar pustaka terurut abjad
+      const sortedBib = [...(baseData.daftarPustaka || [])].sort((a, b) => a.localeCompare(b, "id"));
+
+      // -----------------------------------------------------------------------
+      // TAHAP 2..N: Menyusun setiap Sub-Bab BAB II satu per satu agar target halaman tercapai
+      // -----------------------------------------------------------------------
+      const outline = (baseData.bab2Outline || []).slice(0, Math.max(plan.numSections, plan.manualTopics.length));
+      const bab2Sections = [];
+      const allFootnotes = [];
+      let nextFnId = 1;
+
+      const fnPerSectionBase = Math.max(1, Math.floor(plan.footnoteTarget / Math.max(1, outline.length)));
+      let extraFn = Math.max(0, plan.footnoteTarget - fnPerSectionBase * outline.length);
+
+      const sectionSchema = {
+        type: "OBJECT",
+        properties: {
+          judul: { type: "STRING" },
+          pengantarParagraf: { type: "ARRAY", items: { type: "STRING" } },
+          subPoin: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                judul: { type: "STRING" },
+                paragraf: { type: "ARRAY", items: { type: "STRING" } }
+              },
+              required: ["judul", "paragraf"]
+            }
+          },
+          footnotes: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                id: { type: "INTEGER" },
+                teks: { type: "STRING" }
+              },
+              required: ["id", "teks"]
+            }
+          }
+        },
+        required: ["judul", "pengantarParagraf", "subPoin", "footnotes"]
+      };
+
+      for (let i = 0; i < outline.length; i++) {
+        const topicTitle = outline[i];
+        const fnCount = fnPerSectionBase + (extraFn > 0 ? 1 : 0);
+        if (extraFn > 0) extraFn--;
+
+        const startFn = nextFnId;
+        const endFn = nextFnId + fnCount - 1;
+        stepEl.textContent = `Tahap ${i + 2}/${outline.length + 1}: Menyusun BAB II Bagian ${String.fromCharCode(65 + i)} ("${topicTitle}")...`;
+
+        const sectionPrompt = `Tulis pembahasan SANGAT MENDALAM untuk Sub-Bab BAB II berikut:
+- Judul Makalah: ${v.judul}
+- Judul Sub-Bab ini: ${topicTitle}
+- Target panjang sub-bab ini: MINIMAL ${plan.wordsPerSection} kata agar target total ${plan.targetTotal} halaman A4 terpenuhi.
+
+Struktur wajib:
+1. judul: "${topicTitle}" (tanpa huruf A/B/C).
+2. pengantarParagraf: 2 paragraf pengantar yang kuat (masing-masing 5-7 kalimat).
+3. subPoin: Tepat ${plan.subPoinPerSection} sub-poin (tanpa angka 1/2/3 di judulnya). Setiap sub-poin WAJIB memiliki ${plan.parasPerSubPoin} paragraf yang panjang, analitis, dilengkapi contoh nyata/teori (masing-masing 5-7 kalimat).
+4. Footnote: Sisipkan tepat ${fnCount} penanda catatan kaki berupa [fn:${startFn}]${fnCount > 1 ? ` sampai [fn:${endFn}]` : ""} di akhir kalimat kutipan/teori yang relevan dalam paragraf, lalu tuliskan isi rujukannya di array footnotes dengan id ${startFn}..${endFn} format catatan kaki Indonesia (Nama Penulis, Judul Buku/Artikel, Kota: Penerbit, Tahun, hlm. X) mengacu pada referensi berikut:
+${sortedBib.join("\n")}`;
+
+        const secData = await callGeminiWithBackoff(systemInstruction, sectionPrompt, sectionSchema);
+
+        // Normalisasi footnote ID agar berurutan rapi secara global
+        const secFns = Array.isArray(secData.footnotes) ? secData.footnotes : [];
+        secFns.forEach((fn) => {
+          if (fn && fn.id && fn.teks) {
+            allFootnotes.push({ id: fn.id, teks: fn.teks.trim() });
+          }
+        });
+        nextFnId = Math.max(endFn + 1, (allFootnotes.reduce((m, f) => Math.max(m, f.id), 0) || 0) + 1);
+
+        bab2Sections.push({
+          judul: secData.judul || topicTitle,
+          pengantarParagraf: Array.isArray(secData.pengantarParagraf) ? secData.pengantarParagraf : [],
+          subPoin: Array.isArray(secData.subPoin) ? secData.subPoin : []
+        });
+      }
+
+      // Hilangkan duplikasi ID footnote & urutkan
+      const uniqueFnMap = new Map();
+      allFootnotes.forEach((f) => {
+        if (!uniqueFnMap.has(f.id)) uniqueFnMap.set(f.id, f.teks);
+      });
+      const finalFootnotes = Array.from(uniqueFnMap.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([id, teks]) => ({ id, teks }));
+
+      return {
+        kataPengantar: sanitizeKataPengantar(baseData.kataPengantar),
+        bab1: baseData.bab1,
+        bab2: bab2Sections,
+        bab3: baseData.bab3,
+        footnotes: finalFootnotes,
+        daftarPustaka: sortedBib
+      };
+    }
+
+    // =========================================================================
+    // PERHITUNGAN ESTIMASI HALAMAN & DAFTAR ISI
+    // =========================================================================
+
+    function countWords(text) {
+      return String(text || "").trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    function computeEstimatedPages(data) {
+      const WPP = 310; // rata-rata kata per halaman A4 spasi 1,5
+      const bab1Words =
+        (data.bab1.latarBelakang || []).reduce((s, p) => s + countWords(p), 0) +
+        (data.bab1.rumusanMasalah || []).reduce((s, p) => s + countWords(p), 0) +
+        (data.bab1.tujuanPenulisan || []).reduce((s, p) => s + countWords(p), 0) + 50;
+
+      const bab1Start = 1;
+      const bab1Pages = Math.max(1, Math.ceil(bab1Words / WPP));
+
+      const bab2Start = bab1Start + bab1Pages;
+      let runningWords = 0;
+      const bab2SectionPages = [];
+
+      (data.bab2 || []).forEach((sec) => {
+        const secStartPage = bab2Start + Math.floor(runningWords / WPP);
+        bab2SectionPages.push(secStartPage);
+
+        let secWords = countWords(sec.judul) + 15;
+        (sec.pengantarParagraf || []).forEach((p) => (secWords += countWords(p)));
+        (sec.subPoin || []).forEach((sp) => {
+          secWords += countWords(sp.judul) + 10;
+          (sp.paragraf || []).forEach((p) => (secWords += countWords(p)));
+        });
+        runningWords += secWords;
+      });
+
+      const bab2Pages = Math.max(2, Math.ceil(runningWords / WPP));
+      const bab3Start = bab2Start + bab2Pages;
+
+      const bab3Words =
+        (data.bab3.kesimpulan || []).reduce((s, p) => s + countWords(p), 0) +
+        (data.bab3.saran || []).reduce((s, p) => s + countWords(p), 0) + 40;
+      const bab3Pages = Math.max(1, Math.ceil(bab3Words / WPP));
+
+      const dafpusStart = bab3Start + bab3Pages;
+      const dafpusPages = Math.max(1, Math.ceil((data.daftarPustaka || []).length / 10));
+
+      // Total lembar fisik termasuk Cover(1) + Kata Pengantar(1) + Daftar Isi(1)
+      const totalSheets = 3 + (dafpusStart - 1) + dafpusPages;
+
+      return {
+        bab1Start,
+        bab2Start,
+        bab2SectionPages,
+        bab3Start,
+        dafpusStart,
+        totalSheets
+      };
+    }
+
+    // =========================================================================
+    // LIVE PREVIEW A4 RENDERING
+    // =========================================================================
+
+    function formatInlineFootnotesHtml(text) {
+      return escapeHtml(text).replace(/\[fn:(\d+)\]/g, '<sup class="font-bold text-[10px] ml-0.5">$1</sup>');
+    }
+
+    function renderCoverHtml(v) {
+      const isKuliah = v.jenjang === "Kuliah";
+      const judulText = v.judul ? v.judul.toUpperCase() : "JUDUL MAKALAH AKAN TAMPIL DI SINI";
+      const mapelLabel = isKuliah ? "Mata Kuliah" : "Mata Pelajaran";
+      const pengampuLabel = isKuliah ? "Dosen Pengampu :" : "Guru Pengampu :";
+      const idPrefix = isKuliah ? "NIM." : "NIS.";
+
+      // Bagian Logo (diperbesar agar tulisan di bawahnya tidak terlalu berjarak)
+      let logoHtml = "";
+      if (v.logoMode === "none") {
+        logoHtml = `<div class="h-56 sm:h-60 flex items-center justify-center border border-dashed border-slate-200 rounded-lg text-xs text-slate-300 font-sans italic my-2">Ruang Kosong Logo (±6 cm)</div>`;
+      } else if (v.logoMode === "default") {
+        logoHtml = `<div class="flex justify-center my-1"><div class="h-64 sm:h-72 aspect-[400/510] flex items-center justify-center">${INSIMA_LOGO_SVG.replace('width="400" height="510"', 'class="w-full h-full object-contain"')}</div></div>`;
+      } else if (v.logoMode === "upload" && state.uploadedLogoDataUrl) {
+        logoHtml = `<div class="flex justify-center my-2"><img src="${state.uploadedLogoDataUrl}" alt="Logo Lembaga" class="max-h-72 max-w-[270px] object-contain" /></div>`;
+      } else {
+        logoHtml = `<div class="h-56 sm:h-60 flex items-center justify-center border border-dashed border-slate-300 rounded-lg text-xs text-slate-400 font-sans italic my-2">Unggah file logo PNG/JPG pada formulir</div>`;
+      }
+
+      // Bagian Penyusun (1 orang rata tengah: Nama di atas, NIM. di bawah; >1 orang: Nama kiri rata kiri, NIM kanan rata kiri)
+      const activeAuthors = v.authors.filter((a) => a.nama || a.nomor);
+      const displayAuthors = activeAuthors.length > 0 ? activeAuthors : [{ nama: "[Nama Penyusun]", nomor: "[242101155]" }];
+
+      let authorsHtml = "";
+      if (displayAuthors.length === 1) {
+        const a = displayAuthors[0];
+        authorsHtml = `
+          <div class="text-center leading-relaxed">
+            <div>${escapeHtml(a.nama || "[Nama Penyusun]")}</div>
+            <div>${idPrefix} ${escapeHtml(a.nomor || "[NIM/NIS]")}</div>
+          </div>
+        `;
+      } else {
+        authorsHtml = `
+          <table class="mx-auto text-left border-collapse">
+            <tbody>
+              ${displayAuthors
+                .map(
+                  (a) => `
+                  <tr>
+                    <td class="pr-8 py-0.5 align-top">${escapeHtml(a.nama || "[Nama]")}</td>
+                    <td class="py-0.5 align-top">${escapeHtml(a.nomor || "[NIM/NIS]")}</td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // Bagian Instansi Bawah
+      let instansiLines = [];
+      if (isKuliah) {
+        instansiLines.push(v.prodi ? `PROGRAM STUDI ${v.prodi.toUpperCase()}` : "PROGRAM STUDI [NAMA PROGRAM STUDI]");
+        instansiLines.push(v.fakultas ? v.fakultas.toUpperCase() : "[NAMA FAKULTAS]");
+        instansiLines.push(v.universitas ? v.universitas.toUpperCase() : "[NAMA UNIVERSITAS / INSTITUT]");
+      } else {
+        if (v.kelas) instansiLines.push(v.kelas.toUpperCase());
+        instansiLines.push(v.namaSekolah ? v.namaSekolah.toUpperCase() : "[NAMA SEKOLAH]");
+      }
+      instansiLines.push(v.tahun || "2026");
+
+      return `
+        <article class="a4-sheet a4-front flex flex-col justify-between text-center">
+          <!-- Judul & Keterangan Tugas -->
+          <div class="space-y-2.5">
+            <h2 class="font-bold text-[17px] sm:text-[18px] leading-snug uppercase tracking-wide">${escapeHtml(judulText)}</h2>
+            <p class="italic text-[14px] sm:text-[15px]">
+              Diajukan untuk Memenuhi Tugas ${mapelLabel} ${escapeHtml(v.mapel || `[Nama ${mapelLabel}]`)}
+            </p>
+          </div>
+
+          <!-- Tengah: Logo + Dosen/Guru Pengampu + Disusun Oleh (Jarak rapat & proporsional) -->
+          <div class="flex flex-col items-center justify-center gap-4 my-2">
+            ${logoHtml}
+
+            <div class="leading-relaxed">
+              <div>${pengampuLabel}</div>
+              <div>${escapeHtml(v.pengampu || "[Nama Pengampu]")}</div>
+            </div>
+
+            <div class="space-y-1">
+              <div>Disusun Oleh :</div>
+              ${authorsHtml}
+            </div>
+          </div>
+
+          <!-- Instansi & Tahun -->
+          <div class="font-bold text-[15px] sm:text-[16px] leading-snug uppercase">
+            ${instansiLines.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderPreview() {
+      const v = getFormValues();
+      const canvas = document.getElementById("previewCanvas");
+      const badge = document.getElementById("pageCountBadge");
+
+      let html = renderCoverHtml(v);
+
+      if (!state.generatedData) {
+        canvas.innerHTML = html;
+        badge.textContent = "Menampilkan Sampul (Klik 'Buat Makalah' untuk menyusun isi)";
+        return;
+      }
+
+      const data = state.generatedData;
+      const pages = computeEstimatedPages(data);
+      state.estimatedPages = pages;
+      badge.textContent = `Estimasi Total: ±${pages.totalSheets} Lembar A4 (Siap Unduh .docx)`;
+
+      // 2. KATA PENGANTAR (Halaman ii — 1 halaman penuh, 1 tanggal saja)
+      html += `
+        <article class="a4-sheet a4-front flex flex-col justify-between">
+          <div>
+            <h2 class="text-center font-bold uppercase text-[16px] mb-6">KATA PENGANTAR</h2>
+            <div class="space-y-1">
+              ${(data.kataPengantar || []).map((p) => `<p class="doc-para">${escapeHtml(p)}</p>`).join("")}
+            </div>
+            <div class="mt-10 flex justify-end">
+              <div class="w-56 text-left">
+                <div>${escapeHtml(v.kotaTanggal || "Majenang, Desember 2026")}</div>
+                <div class="mt-14">Penyusun</div>
+              </div>
+            </div>
+          </div>
+          <div class="text-center text-sm pt-6">ii</div>
+        </article>
+      `;
+
+      // 3. DAFTAR ISI (Halaman iii)
+      const tocItems = [
+        { label: "HALAMAN JUDUL", page: "i", bold: true, indent: 0 },
+        { label: "KATA PENGANTAR", page: "ii", bold: true, indent: 0 },
+        { label: "DAFTAR ISI", page: "iii", bold: true, indent: 0 },
+        { label: "BAB I PENDAHULUAN", page: String(pages.bab1Start), bold: true, indent: 0 },
+        { label: "A. Latar Belakang", page: String(pages.bab1Start), bold: false, indent: 1 },
+        { label: "B. Rumusan Masalah", page: String(pages.bab1Start), bold: false, indent: 1 },
+        { label: "C. Tujuan Penulisan", page: String(pages.bab1Start), bold: false, indent: 1 },
+        { label: "BAB II PEMBAHASAN", page: String(pages.bab2Start), bold: true, indent: 0 }
+      ];
+
+      (data.bab2 || []).forEach((sec, i) => {
+        const letter = String.fromCharCode(65 + i);
+        tocItems.push({
+          label: `${letter}. ${sec.judul}`,
+          page: String(pages.bab2SectionPages[i] || pages.bab2Start),
+          bold: false,
+          indent: 1
+        });
+      });
+
+      tocItems.push(
+        { label: "BAB III PENUTUP", page: String(pages.bab3Start), bold: true, indent: 0 },
+        { label: "A. Kesimpulan", page: String(pages.bab3Start), bold: false, indent: 1 },
+        { label: "B. Saran", page: String(pages.bab3Start), bold: false, indent: 1 },
+        { label: "DAFTAR PUSTAKA", page: String(pages.dafpusStart), bold: true, indent: 0 }
+      );
+
+      html += `
+        <article class="a4-sheet a4-front flex flex-col justify-between">
+          <div>
+            <h2 class="text-center font-bold uppercase text-[16px] mb-6">DAFTAR ISI</h2>
+            <div class="space-y-1">
+              ${tocItems
+                .map(
+                  (item) => `
+                  <div class="toc-row ${item.bold ? "font-bold" : ""} ${item.indent ? "pl-6" : ""}">
+                    <span>${escapeHtml(item.label)}</span>
+                    <span class="toc-dots"></span>
+                    <span>${escapeHtml(item.page)}</span>
+                  </div>`
+                )
+                .join("")}
+            </div>
+          </div>
+          <div class="text-center text-sm pt-6">iii</div>
+        </article>
+      `;
+
+      // 4. BAB I PENDAHULUAN
+      html += `
+        <article class="a4-sheet a4-body flex flex-col justify-between">
+          <div>
+            <div class="text-center font-bold uppercase text-[16px] mb-6 leading-snug">
+              <div>BAB I</div>
+              <div>PENDAHULUAN</div>
+            </div>
+
+            <h3 class="font-bold mb-1.5">A. Latar Belakang</h3>
+            ${(data.bab1.latarBelakang || []).map((p) => `<p class="doc-para">${formatInlineFootnotesHtml(p)}</p>`).join("")}
+
+            <h3 class="font-bold mt-4 mb-1.5">B. Rumusan Masalah</h3>
+            <p class="doc-para">Berdasarkan uraian latar belakang di atas, rumusan masalah dalam makalah ini adalah sebagai berikut:</p>
+            <ol class="list-decimal pl-10 space-y-1 text-justify">
+              ${(data.bab1.rumusanMasalah || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+            </ol>
+
+            <h3 class="font-bold mt-4 mb-1.5">C. Tujuan Penulisan</h3>
+            <p class="doc-para">Adapun tujuan penulisan makalah ini adalah:</p>
+            <ol class="list-decimal pl-10 space-y-1 text-justify">
+              ${(data.bab1.tujuanPenulisan || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
+            </ol>
+          </div>
+          <div class="text-center text-sm pt-6">${pages.bab1Start}</div>
+        </article>
+      `;
+
+      // 5. BAB II PEMBAHASAN (beserta catatan kaki di bagian bawah pratinjau)
+      html += `
+        <article class="a4-sheet a4-body flex flex-col justify-between">
+          <div>
+            <div class="text-center font-bold uppercase text-[16px] mb-6 leading-snug">
+              <div>BAB II</div>
+              <div>PEMBAHASAN</div>
+            </div>
+
+            ${(data.bab2 || [])
+              .map((sec, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                return `
+                  <div class="mb-5">
+                    <h3 class="font-bold mb-1.5">${letter}. ${escapeHtml(sec.judul)}</h3>
+                    ${(sec.pengantarParagraf || []).map((p) => `<p class="doc-para">${formatInlineFootnotesHtml(p)}</p>`).join("")}
+                    ${(sec.subPoin || [])
+                      .map(
+                        (sp, sIdx) => `
+                        <div class="mt-3 pl-4">
+                          <h4 class="font-bold mb-1">${sIdx + 1}. ${escapeHtml(sp.judul)}</h4>
+                          ${(sp.paragraf || []).map((p) => `<p class="doc-para">${formatInlineFootnotesHtml(p)}</p>`).join("")}
+                        </div>`
+                      )
+                      .join("")}
+                  </div>
+                `;
+              })
+              .join("")}
+
+            ${
+              data.footnotes && data.footnotes.length > 0
+                ? `
+                <div class="mt-8 pt-3 border-t border-black w-full">
+                  <div class="text-xs font-bold mb-1.5">Catatan Kaki (Footnote):</div>
+                  <div class="space-y-1 text-[12px] leading-snug text-justify">
+                    ${data.footnotes
+                      .map((fn) => `<div><sup class="font-bold mr-1">${fn.id}</sup>${escapeHtml(fn.teks)}</div>`)
+                      .join("")}
+                  </div>
+                </div>`
+                : ""
+            }
+          </div>
+          <div class="text-center text-sm pt-6">${pages.bab2Start}</div>
+        </article>
+      `;
+
+      // 6. BAB III PENUTUP
+      html += `
+        <article class="a4-sheet a4-body flex flex-col justify-between">
+          <div>
+            <div class="text-center font-bold uppercase text-[16px] mb-6 leading-snug">
+              <div>BAB III</div>
+              <div>PENUTUP</div>
+            </div>
+
+            <h3 class="font-bold mb-1.5">A. Kesimpulan</h3>
+            ${(data.bab3.kesimpulan || []).map((p) => `<p class="doc-para">${escapeHtml(p)}</p>`).join("")}
+
+            <h3 class="font-bold mt-4 mb-1.5">B. Saran</h3>
+            ${(data.bab3.saran || []).map((p) => `<p class="doc-para">${escapeHtml(p)}</p>`).join("")}
+          </div>
+          <div class="text-center text-sm pt-6">${pages.bab3Start}</div>
+        </article>
+      `;
+
+      // 7. DAFTAR PUSTAKA
+      html += `
+        <article class="a4-sheet a4-body flex flex-col justify-between">
+          <div>
+            <h2 class="text-center font-bold uppercase text-[16px] mb-6">DAFTAR PUSTAKA</h2>
+            <div>
+              ${(data.daftarPustaka || []).map((ref) => `<p class="doc-bib">${escapeHtml(ref)}</p>`).join("")}
+            </div>
+          </div>
+          <div class="text-center text-sm pt-6">${pages.dafpusStart}</div>
+        </article>
+      `;
+
+      canvas.innerHTML = html;
+    }
+
+    // =========================================================================
+    // EKSPOR MICROSOFT WORD (.docx) MENGGUNAKAN DOCX.JS
+    // =========================================================================
+
+    async function exportToWord() {
+      if (!state.generatedData) {
+        showToast("Silakan klik 'Buat Makalah' terlebih dahulu sebelum mengunduh.", "warning");
+        return;
+      }
+
+      if (typeof window.docx === "undefined") {
+        showToast("Library docx.js belum termuat. Periksa koneksi internet Anda.", "error");
+        return;
+      }
+
+      try {
+        showToast("Menyiapkan file Microsoft Word (.docx)...", "info");
+
+        const {
+          Document, Packer, Paragraph, TextRun, AlignmentType, ImageRun,
+          Table, TableRow, TableCell, WidthType, BorderStyle,
+          Footer, PageNumber, NumberFormat, TabStopType, TabStopPosition,
+          LeaderType, PageBreak, FootnoteReferenceRun
+        } = window.docx;
+
+        const v = getFormValues();
+        const data = state.generatedData;
+        const pages = state.estimatedPages || computeEstimatedPages(data);
+        const isKuliah = v.jenjang === "Kuliah";
+
+        // Konversi cm ke twips (1 cm = 567 twips)
+        const CM = (n) => Math.round(n * 567);
+        const A4_WIDTH = CM(21);
+        const A4_HEIGHT = CM(29.7);
+
+        const FONT = "Times New Roman";
+        const BLACK = "000000";
+        const LINE_15 = { line: 360, lineRule: "auto" };
+
+        // Map Footnote untuk docx.js (catatan kaki asli Word)
+        const footnotesMap = {};
+        const validFnIds = new Set();
+        (data.footnotes || []).forEach((fn) => {
+          const id = Number(fn.id);
+          if (id > 0 && fn.teks) {
+            validFnIds.add(id);
+            footnotesMap[id] = {
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.JUSTIFIED,
+                  spacing: { line: 240, after: 40 },
+                  children: [
+                    new TextRun({ text: " " + fn.teks, font: FONT, size: 20, color: BLACK })
+                  ]
+                })
+              ]
+            };
+          }
+        });
+
+        // Helper: Membuat array TextRun + FootnoteReferenceRun dari string yang berisi [fn:N]
+        const buildInlineRuns = (text, opts = {}) => {
+          const parts = String(text || "").split(/(\[fn:\d+\])/g);
+          const runs = [];
+          parts.forEach((part) => {
+            const match = part.match(/^\[fn:(\d+)\]$/);
+            if (match) {
+              const id = parseInt(match[1], 10);
+              if (validFnIds.has(id)) {
+                runs.push(new FootnoteReferenceRun(id));
+              }
+            } else if (part.length > 0) {
+              runs.push(
+                new TextRun({
+                  text: part,
+                  font: FONT,
+                  size: opts.size || 24,
+                  bold: Boolean(opts.bold),
+                  italics: Boolean(opts.italics),
+                  color: BLACK
+                })
+              );
+            }
+          });
+          return runs;
+        };
+
+        // Helper: Paragraf isi standar (Justify, spasi 1.5, indentasi baris pertama 1,27 cm)
+        const bodyPara = (text, indentFirst = true) =>
+          new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
+            indent: indentFirst ? { firstLine: CM(1.27) } : undefined,
+            spacing: { ...LINE_15, after: 80 },
+            children: buildInlineRuns(text)
+          });
+
+        // Helper: Heading sub-bab / bab
+        const chapterHeading = (babNum, title, pageBreakBefore = false) => [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            pageBreakBefore,
+            spacing: { ...LINE_15, before: 0, after: 0 },
+            children: [new TextRun({ text: babNum, font: FONT, size: 24, bold: true, color: BLACK })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, before: 0, after: 240 },
+            children: [new TextRun({ text: title, font: FONT, size: 24, bold: true, color: BLACK })]
+          })
+        ];
+
+        const subHeading = (text, leftCm = 0) =>
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            indent: leftCm ? { left: CM(leftCm) } : undefined,
+            spacing: { ...LINE_15, before: 160, after: 60 },
+            children: [new TextRun({ text, font: FONT, size: 24, bold: true, color: BLACK })]
+          });
+
+        // ---------------------------------------------------------------------
+        // SECTION 1: COVER (Tanpa Nomor Halaman, Margin 3-3-3-4 cm)
+        // ---------------------------------------------------------------------
+        const coverChildren = [];
+
+        // Judul Cover (14 pt bold kapital)
+        coverChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, after: 140 },
+            children: [
+              new TextRun({ text: v.judul.toUpperCase(), font: FONT, size: 28, bold: true, color: BLACK })
+            ]
+          })
+        );
+
+        // Keterangan Tugas (Italic)
+        coverChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, after: 220 },
+            children: [
+              new TextRun({
+                text: `Diajukan untuk Memenuhi Tugas ${isKuliah ? "Mata Kuliah" : "Mata Pelajaran"} ${v.mapel}`,
+                font: FONT,
+                size: 24,
+                italics: true,
+                color: BLACK
+              })
+            ]
+          })
+        );
+
+        // Logo Lembaga (Diperbesar agar jarak ke tulisan di bawahnya rapat & proporsional)
+        if (v.logoMode === "none") {
+          // Spasi kosong ±6 cm (~3400 twips)
+          coverChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 1700, after: 1700 },
+              children: [new TextRun({ text: "", font: FONT, size: 24 })]
+            })
+          );
+        } else if (v.logoMode === "default") {
+          const insimaBytes = await svgToPngBytes(INSIMA_LOGO_SVG, 520, 663);
+          coverChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 80, after: 180 },
+              children: [
+                new ImageRun({
+                  data: insimaBytes,
+                  transformation: { width: 245, height: 312 }
+                })
+              ]
+            })
+          );
+        } else if (v.logoMode === "upload" && state.uploadedLogoBytes) {
+          const maxDim = 290;
+          const origW = state.uploadedLogoDims.width || 240;
+          const origH = state.uploadedLogoDims.height || 240;
+          const ratio = Math.min(maxDim / origW, maxDim / origH);
+          const targetW = Math.round(origW * ratio);
+          const targetH = Math.round(origH * ratio);
+
+          coverChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 80, after: 180 },
+              children: [
+                new ImageRun({
+                  data: state.uploadedLogoBytes,
+                  transformation: { width: targetW, height: targetH }
+                })
+              ]
+            })
+          );
+        }
+
+        // Dosen / Guru Pengampu (Di bawah logo, format 2 baris)
+        coverChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, before: 60, after: 0 },
+            children: [
+              new TextRun({
+                text: isKuliah ? "Dosen Pengampu :" : "Guru Pengampu :",
+                font: FONT,
+                size: 24,
+                color: BLACK
+              })
+            ]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, after: 220 },
+            children: [new TextRun({ text: v.pengampu, font: FONT, size: 24, color: BLACK })]
+          })
+        );
+
+        // Disusun Oleh
+        coverChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, after: 60 },
+            children: [new TextRun({ text: "Disusun Oleh :", font: FONT, size: 24, color: BLACK })]
+          })
+        );
+
+        const validAuthors = v.authors.filter((a) => a.nama || a.nomor);
+        const idPrefix = isKuliah ? "NIM." : "NIS.";
+
+        if (validAuthors.length <= 1) {
+          const a = validAuthors[0] || { nama: "", nomor: "" };
+          coverChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { ...LINE_15, after: 0 },
+              children: [new TextRun({ text: a.nama, font: FONT, size: 24, color: BLACK })]
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { ...LINE_15, after: 280 },
+              children: [new TextRun({ text: `${idPrefix} ${a.nomor}`, font: FONT, size: 24, color: BLACK })]
+            })
+          );
+        } else {
+          // Tabel tanpa border rata tengah: Nama di kiri (rata kiri), NIM/NIS di kanan (rata kiri)
+          const noBorders = {
+            top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+            bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+            left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+            right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+            insideHorizontal: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+            insideVertical: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }
+          };
+
+          const authorRows = validAuthors.map(
+            (a) =>
+              new TableRow({
+                children: [
+                  new TableCell({
+                    width: { size: 4200, type: WidthType.DXA },
+                    borders: noBorders,
+                    children: [
+                      new Paragraph({
+                        alignment: AlignmentType.LEFT,
+                        spacing: { line: 300, after: 40 },
+                        children: [new TextRun({ text: a.nama, font: FONT, size: 24, color: BLACK })]
+                      })
+                    ]
+                  }),
+                  new TableCell({
+                    width: { size: 2400, type: WidthType.DXA },
+                    borders: noBorders,
+                    children: [
+                      new Paragraph({
+                        alignment: AlignmentType.LEFT,
+                        spacing: { line: 300, after: 40 },
+                        children: [new TextRun({ text: a.nomor, font: FONT, size: 24, color: BLACK })]
+                      })
+                    ]
+                  })
+                ]
+              })
+          );
+
+          coverChildren.push(
+            new Table({
+              alignment: AlignmentType.CENTER,
+              borders: noBorders,
+              rows: authorRows
+            }),
+            new Paragraph({ spacing: { after: 260 }, children: [] })
+          );
+        }
+
+        // Instansi & Tahun di bagian bawah (13 pt bold kapital)
+        const instansiLines = [];
+        if (isKuliah) {
+          instansiLines.push(`PROGRAM STUDI ${v.prodi.toUpperCase()}`);
+          instansiLines.push(v.fakultas.toUpperCase());
+          instansiLines.push(v.universitas.toUpperCase());
+        } else {
+          if (v.kelas) instansiLines.push(v.kelas.toUpperCase());
+          instansiLines.push(v.namaSekolah.toUpperCase());
+        }
+        instansiLines.push(v.tahun);
+
+        instansiLines.forEach((line, idx) => {
+          coverChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { line: 300, before: idx === 0 ? 120 : 0, after: 0 },
+              children: [new TextRun({ text: line, font: FONT, size: 26, bold: true, color: BLACK })]
+            })
+          );
+        });
+
+        // ---------------------------------------------------------------------
+        // SECTION 2: KATA PENGANTAR (ii) & DAFTAR ISI (iii) — Romawi kecil
+        // ---------------------------------------------------------------------
+        const frontChildren = [];
+
+        // Kata Pengantar (Tepat 1 halaman, 1 tanggal saja)
+        frontChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { ...LINE_15, after: 240 },
+            children: [new TextRun({ text: "KATA PENGANTAR", font: FONT, size: 24, bold: true, color: BLACK })]
+          })
+        );
+
+        (data.kataPengantar || []).forEach((p) => {
+          frontChildren.push(bodyPara(p, true));
+        });
+
+        // Blok tanda tangan kanan bawah (1 tanggal saja)
+        frontChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            indent: { left: CM(8.5) },
+            spacing: { ...LINE_15, before: 360, after: 0 },
+            children: [new TextRun({ text: v.kotaTanggal, font: FONT, size: 24, color: BLACK })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            indent: { left: CM(8.5) },
+            spacing: { ...LINE_15, before: 720, after: 0 },
+            children: [new TextRun({ text: "Penyusun", font: FONT, size: 24, color: BLACK })]
+          })
+        );
+
+        // Daftar Isi (Halaman baru -> iii)
+        frontChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            pageBreakBefore: true,
+            spacing: { ...LINE_15, after: 240 },
+            children: [new TextRun({ text: "DAFTAR ISI", font: FONT, size: 24, bold: true, color: BLACK })]
+          })
+        );
+
+        const tocRightTab = CM(14); // 21cm - 4cm kiri - 3cm kanan = 14cm
+        const tocLine = (label, pageNum, bold = false, indentCm = 0) =>
+          new Paragraph({
+            indent: indentCm ? { left: CM(indentCm) } : undefined,
+            tabStops: [
+              {
+                type: TabStopType.RIGHT,
+                position: tocRightTab,
+                leader: LeaderType.DOT
+              }
+            ],
+            spacing: { ...LINE_15, after: 40 },
+            children: [
+              new TextRun({ text: label, font: FONT, size: 24, bold, color: BLACK }),
+              new TextRun({ text: `\t${pageNum}`, font: FONT, size: 24, bold, color: BLACK })
+            ]
+          });
+
+        frontChildren.push(
+          tocLine("HALAMAN JUDUL", "i", true, 0),
+          tocLine("KATA PENGANTAR", "ii", true, 0),
+          tocLine("DAFTAR ISI", "iii", true, 0),
+          tocLine("BAB I PENDAHULUAN", String(pages.bab1Start), true, 0),
+          tocLine("A. Latar Belakang", String(pages.bab1Start), false, 0.7),
+          tocLine("B. Rumusan Masalah", String(pages.bab1Start), false, 0.7),
+          tocLine("C. Tujuan Penulisan", String(pages.bab1Start), false, 0.7),
+          tocLine("BAB II PEMBAHASAN", String(pages.bab2Start), true, 0)
+        );
+
+        (data.bab2 || []).forEach((sec, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          frontChildren.push(
+            tocLine(`${letter}. ${sec.judul}`, String(pages.bab2SectionPages[idx] || pages.bab2Start), false, 0.7)
+          );
+        });
+
+        frontChildren.push(
+          tocLine("BAB III PENUTUP", String(pages.bab3Start), true, 0),
+          tocLine("A. Kesimpulan", String(pages.bab3Start), false, 0.7),
+          tocLine("B. Saran", String(pages.bab3Start), false, 0.7),
+          tocLine("DAFTAR PUSTAKA", String(pages.dafpusStart), true, 0)
+        );
+
+        // ---------------------------------------------------------------------
+        // SECTION 3: ISI MAKALAH (BAB I – DAFTAR PUSTAKA, Angka Arab mulai 1, Margin 4-4-3-3 cm)
+        // ---------------------------------------------------------------------
+        const bodyChildren = [];
+
+        // BAB I PENDAHULUAN
+        bodyChildren.push(...chapterHeading("BAB I", "PENDAHULUAN", false));
+        bodyChildren.push(subHeading("A. Latar Belakang"));
+        (data.bab1.latarBelakang || []).forEach((p) => bodyChildren.push(bodyPara(p, true)));
+
+        bodyChildren.push(subHeading("B. Rumusan Masalah"));
+        bodyChildren.push(bodyPara("Berdasarkan uraian latar belakang di atas, rumusan masalah dalam makalah ini adalah sebagai berikut:", true));
+        (data.bab1.rumusanMasalah || []).forEach((item, idx) => {
+          bodyChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.JUSTIFIED,
+              indent: { left: CM(1.27), hanging: CM(0.5) },
+              spacing: { ...LINE_15, after: 60 },
+              children: [new TextRun({ text: `${idx + 1}. ${item}`, font: FONT, size: 24, color: BLACK })]
+            })
+          );
+        });
+
+        bodyChildren.push(subHeading("C. Tujuan Penulisan"));
+        bodyChildren.push(bodyPara("Adapun tujuan penulisan makalah ini adalah:", true));
+        (data.bab1.tujuanPenulisan || []).forEach((item, idx) => {
+          bodyChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.JUSTIFIED,
+              indent: { left: CM(1.27), hanging: CM(0.5) },
+              spacing: { ...LINE_15, after: 60 },
+              children: [new TextRun({ text: `${idx + 1}. ${item}`, font: FONT, size: 24, color: BLACK })]
+            })
+          );
+        });
+
+        // BAB II PEMBAHASAN (Halaman Baru)
+        bodyChildren.push(...chapterHeading("BAB II", "PEMBAHASAN", true));
+        (data.bab2 || []).forEach((sec, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          bodyChildren.push(subHeading(`${letter}. ${sec.judul}`, 0));
+          (sec.pengantarParagraf || []).forEach((p) => bodyChildren.push(bodyPara(p, true)));
+
+          (sec.subPoin || []).forEach((sp, sIdx) => {
+            bodyChildren.push(subHeading(`${sIdx + 1}. ${sp.judul}`, 0.5));
+            (sp.paragraf || []).forEach((p) => bodyChildren.push(bodyPara(p, true)));
+          });
+        });
+
+        // BAB III PENUTUP (Halaman Baru)
+        bodyChildren.push(...chapterHeading("BAB III", "PENUTUP", true));
+        bodyChildren.push(subHeading("A. Kesimpulan"));
+        (data.bab3.kesimpulan || []).forEach((p) => bodyChildren.push(bodyPara(p, true)));
+
+        bodyChildren.push(subHeading("B. Saran"));
+        (data.bab3.saran || []).forEach((p) => bodyChildren.push(bodyPara(p, true)));
+
+        // DAFTAR PUSTAKA (Halaman Baru, Hanging Indent 1,27 cm)
+        bodyChildren.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            pageBreakBefore: true,
+            spacing: { ...LINE_15, after: 240 },
+            children: [new TextRun({ text: "DAFTAR PUSTAKA", font: FONT, size: 24, bold: true, color: BLACK })]
+          })
+        );
+
+        (data.daftarPustaka || []).forEach((ref) => {
+          bodyChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.JUSTIFIED,
+              indent: { left: CM(1.27), hanging: CM(1.27) },
+              spacing: { ...LINE_15, after: 100 },
+              children: [new TextRun({ text: ref, font: FONT, size: 24, color: BLACK })]
+            })
+          );
+        });
+
+        // Footer Nomor Halaman
+        const makeCenterFooter = () =>
+          new Footer({
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                  new TextRun({
+                    children: [PageNumber.CURRENT],
+                    font: FONT,
+                    size: 24,
+                    color: BLACK
+                  })
+                ]
+              })
+            ]
+          });
+
+        // Rakit Dokumen Word
+        const doc = new Document({
+          footnotes: footnotesMap,
+          styles: {
+            default: {
+              document: {
+                run: { font: FONT, size: 24, color: BLACK }
+              }
+            }
+          },
+          sections: [
+            // Section 1: Cover (Tanpa nomor halaman, Margin Atas 3, Bawah 3, Kiri 4, Kanan 3)
+            {
+              properties: {
+                page: {
+                  size: { width: A4_WIDTH, height: A4_HEIGHT },
+                  margin: { top: CM(3), bottom: CM(3), left: CM(4), right: CM(3) }
+                }
+              },
+              children: coverChildren
+            },
+            // Section 2: Kata Pengantar & Daftar Isi (Romawi kecil mulai ii, Margin Atas 3, Bawah 3, Kiri 4, Kanan 3)
+            {
+              properties: {
+                page: {
+                  size: { width: A4_WIDTH, height: A4_HEIGHT },
+                  margin: { top: CM(3), bottom: CM(3), left: CM(4), right: CM(3) },
+                  pageNumbers: { start: 2, formatType: NumberFormat.LOWER_ROMAN }
+                }
+              },
+              footers: { default: makeCenterFooter() },
+              children: frontChildren
+            },
+            // Section 3: BAB I s.d. Daftar Pustaka (Angka Arab mulai 1, Margin Atas 4, Bawah 3, Kiri 4, Kanan 3)
+            {
+              properties: {
+                page: {
+                  size: { width: A4_WIDTH, height: A4_HEIGHT },
+                  margin: { top: CM(4), bottom: CM(3), left: CM(4), right: CM(3) },
+                  pageNumbers: { start: 1, formatType: NumberFormat.DECIMAL }
+                }
+              },
+              footers: { default: makeCenterFooter() },
+              children: bodyChildren
+            }
+          ]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const safeName = (v.judul || "Makalah")
+          .replace(/[^a-zA-Z0-9\s-]/g, "")
+          .trim()
+          .replace(/\s+/g, "_")
+          .slice(0, 60);
+
+        const downloadUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = `Makalah_${safeName || "Akademik"}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(downloadUrl);
+
+        showToast("File Microsoft Word (.docx) berhasil diunduh!", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal membuat file Word: " + (err.message || err), "error");
+      }
+    }
+
+    /**
+     * Menyalin seluruh teks makalah ke clipboard (kompatibel iFrame)
+     */
+    function copyPlainText() {
+      if (!state.generatedData) return;
+      const v = getFormValues();
+      const d = state.generatedData;
+
+      const lines = [
+        v.judul.toUpperCase(),
+        "",
+        "KATA PENGANTAR",
+        ...(d.kataPengantar || []),
+        "",
+        v.kotaTanggal,
+        "Penyusun",
+        "",
+        "BAB I PENDAHULUAN",
+        "A. Latar Belakang",
+        ...(d.bab1.latarBelakang || []),
+        "B. Rumusan Masalah",
+        ...(d.bab1.rumusanMasalah || []).map((r, i) => `${i + 1}. ${r}`),
+        "C. Tujuan Penulisan",
+        ...(d.bab1.tujuanPenulisan || []).map((t, i) => `${i + 1}. ${t}`),
+        "",
+        "BAB II PEMBAHASAN"
+      ];
+
+      (d.bab2 || []).forEach((sec, idx) => {
+        lines.push(`${String.fromCharCode(65 + idx)}. ${sec.judul}`);
+        lines.push(...(sec.pengantarParagraf || []));
+        (sec.subPoin || []).forEach((sp, sIdx) => {
+          lines.push(`${sIdx + 1}. ${sp.judul}`);
+          lines.push(...(sp.paragraf || []));
+        });
+      });
+
+      lines.push(
+        "",
+        "BAB III PENUTUP",
+        "A. Kesimpulan",
+        ...(d.bab3.kesimpulan || []),
+        "B. Saran",
+        ...(d.bab3.saran || []),
+        "",
+        "DAFTAR PUSTAKA",
+        ...(d.daftarPustaka || [])
+      );
+
+      const textArea = document.createElement("textarea");
+      textArea.value = lines.join("\n\n");
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Seluruh teks makalah berhasil disalin ke clipboard.", "success");
+      } catch (err) {
+        showToast("Gagal menyalin teks.", "error");
+      }
+      textArea.remove();
+    }
+
+    // =========================================================================
+    // EVENT BINDING & INISIALISASI APLIKASI
+    // =========================================================================
+
+    function setLoadingState(loading) {
+      state.isGenerating = loading;
+      const btn = document.getElementById("btnGenerate");
+      const iconSparkles = document.getElementById("iconSparkles");
+      const iconSpinner = document.getElementById("iconSpinner");
+      const btnText = document.getElementById("btnGenerateText");
+      const banner = document.getElementById("loadingBanner");
+
+      btn.disabled = loading;
+      iconSparkles.classList.toggle("hidden", loading);
+      iconSpinner.classList.toggle("hidden", !loading);
+      btnText.textContent = loading ? "Menyusun Makalah..." : "Buat Makalah";
+      banner.classList.toggle("hidden", !loading);
+
+      const hasData = Boolean(state.generatedData) && !loading;
+      document.getElementById("btnDownloadTop").disabled = !hasData;
+      document.getElementById("btnDownloadMain").disabled = !hasData;
+      document.getElementById("btnCopyText").disabled = !hasData;
+    }
+
+    function switchMobileTab(tab) {
+      const formPanel = document.getElementById("formPanel");
+      const previewPanel = document.getElementById("previewPanel");
+      const tabForm = document.getElementById("tabFormMobile");
+      const tabPreview = document.getElementById("tabPreviewMobile");
+
+      if (tab === "preview") {
+        formPanel.classList.add("hidden", "lg:block");
+        previewPanel.classList.remove("hidden");
+        tabPreview.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white shadow-sm transition";
+        tabForm.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-600 border border-slate-200 transition";
+      } else {
+        formPanel.classList.remove("hidden");
+        previewPanel.classList.add("hidden", "lg:block");
+        tabForm.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white shadow-sm transition";
+        tabPreview.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-600 border border-slate-200 transition";
+      }
+    }
+
+    function bindEvents() {
+      // Jenjang pendidikan
+      document.querySelectorAll('input[name="jenjang"]').forEach((radio) => {
+        radio.addEventListener("change", updateJenjangLabels);
+      });
+
+      // Tambah penyusun
+      document.getElementById("btnAddAuthor").addEventListener("click", () => {
+        state.authors.push({ nama: "", nomor: "" });
+        renderAuthorsInputs();
+        renderPreview();
+      });
+
+      // Mode logo
+      document.querySelectorAll('input[name="logoMode"]').forEach((radio) => {
+        radio.addEventListener("change", (e) => {
+          document.getElementById("logoUploadBox").classList.toggle("hidden", e.target.value !== "upload");
+          renderPreview();
+        });
+      });
+
+      // Upload logo PNG/JPG
+      document.getElementById("logoFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!/^image\/(png|jpeg|jpg)$/i.test(file.type)) {
+          showToast("Format logo harus PNG atau JPG.", "warning");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const dataUrl = ev.target.result;
+          state.uploadedLogoDataUrl = dataUrl;
+
+          const img = new Image();
+          img.onload = () => {
+            state.uploadedLogoDims = { width: img.naturalWidth, height: img.naturalHeight };
+            const previewImg = document.getElementById("logoUploadPreview");
+            previewImg.src = dataUrl;
+            document.getElementById("logoUploadPreviewWrap").classList.remove("hidden");
+            document.getElementById("logoUploadPreviewWrap").classList.add("flex");
+            renderPreview();
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+
+        file.arrayBuffer().then((buf) => {
+          state.uploadedLogoBytes = new Uint8Array(buf);
+        });
+      });
+
+      // Toggle opsi manual
+      document.getElementById("rumusanMode").addEventListener("change", (e) => {
+        document.getElementById("rumusanManualBox").classList.toggle("hidden", e.target.value !== "manual");
+      });
+      document.getElementById("poinMode").addEventListener("change", (e) => {
+        document.getElementById("poinManualBox").classList.toggle("hidden", e.target.value !== "manual");
+      });
+      document.getElementById("pustakaMode").addEventListener("change", (e) => {
+        document.getElementById("pustakaManualBox").classList.toggle("hidden", e.target.value !== "manual");
+      });
+      document.getElementById("halamanMode").addEventListener("change", (e) => {
+        document.getElementById("halamanManualBox").classList.toggle("hidden", e.target.value !== "manual");
+      });
+
+      // Upload referensi .txt
+      document.getElementById("pustakaFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById("pustakaManualText").value = ev.target.result || "";
+          showToast(`File referensi "${file.name}" berhasil dimuat.`, "success");
+        };
+        reader.readAsText(file);
+      });
+
+      // Live preview update saat input identitas berubah
+      ["judul", "mapel", "pengampu", "prodi", "fakultas", "universitas", "namaSekolah", "kelas", "tahun", "kotaTanggal"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderPreview);
+      });
+
+      // Tombol Isi Contoh, Unduh Word, Salin Teks
+      document.getElementById("btnFillSample").addEventListener("click", fillSampleData);
+      document.getElementById("btnDownloadTop").addEventListener("click", exportToWord);
+      document.getElementById("btnDownloadMain").addEventListener("click", exportToWord);
+      document.getElementById("btnCopyText").addEventListener("click", copyPlainText);
+
+      // Tab Mobile
+      document.getElementById("tabFormMobile").addEventListener("click", () => switchMobileTab("form"));
+      document.getElementById("tabPreviewMobile").addEventListener("click", () => switchMobileTab("preview"));
+
+      // Submit Formulir -> Generate Makalah
+      document.getElementById("makalahForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.isGenerating) return;
+
+        const v = getFormValues();
+        const errMsg = validateForm(v);
+        if (errMsg) {
+          showToast(errMsg, "warning");
+          return;
+        }
+
+        setLoadingState(true);
+        if (window.innerWidth < 1024) switchMobileTab("preview");
+
+        try {
+          const result = await generateMakalah(v);
+          state.generatedData = result;
+          renderPreview();
+          showToast("Makalah selesai disusun! Anda dapat meninjau lalu mengunduh file Word (.docx).", "success");
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || "Terjadi kesalahan saat menyusun makalah.", "error");
+        } finally {
+          setLoadingState(false);
+        }
+      });
+    }
+
+    // Inisialisasi saat DOM siap
+    window.addEventListener("DOMContentLoaded", () => {
+      renderAuthorsInputs();
+      bindEvents();
+      renderPreview();
+    });
+  </script>
+</body>
+</html>
