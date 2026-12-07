@@ -113,7 +113,7 @@ body {
 @media (max-width: 768px) {
   /* 1. Naikkan ukuran dasar seluruh teks (bawaan Bootstrap 16px -> 18px) */
   html {
-    font-size: 21px;
+    font-size: 19px;
   }
 
   /* 2. Cegah teks .small dan tabel jadi terlalu mungil di HP */
