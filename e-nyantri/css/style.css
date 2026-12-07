@@ -106,3 +106,52 @@ body {
       margin-left: 0;
     }
   }
+  
+  /* =========================================================
+   PERBESAR TAMPILAN KHUSUS HP (Layar <= 768px)
+   ========================================================= */
+@media (max-width: 768px) {
+  /* 1. Naikkan ukuran dasar seluruh teks (bawaan Bootstrap 16px -> 18px) */
+  html {
+    font-size: 18px;
+  }
+
+  /* 2. Cegah teks .small dan tabel jadi terlalu mungil di HP */
+  .small, small, .table.small {
+    font-size: 0.95rem !important;
+  }
+
+  /* 3. Perbesar semua tombol kecil (btn-sm) agar enak disentuh jari */
+  .btn-sm {
+    font-size: 0.95rem !important;
+    padding: 0.45rem 0.85rem !important;
+    min-height: 40px;
+  }
+
+  /* 4. Perbesar kotak input & dropdown (form-control-sm / form-select-sm) */
+  .form-control-sm,
+  .form-select-sm,
+  .input-group-sm > .form-control,
+  .input-group-sm > .form-select,
+  .input-group-sm > .input-group-text {
+    font-size: 0.95rem !important;
+    padding: 0.5rem 0.75rem !important;
+    min-height: 42px;
+  }
+
+  /* 5. Perbesar badge (Hadir/Izin/Sakit/Alpa & status nilai) */
+  .badge {
+    font-size: 0.85rem !important;
+    padding: 0.45em 0.7em !important;
+  }
+
+  /* 6. Beri jarak nyaman pada baris tabel & menu sidebar */
+  .table > :not(caption) > * > * {
+    padding: 0.65rem 0.55rem !important;
+  }
+
+  .nav-link {
+    font-size: 1rem !important;
+    padding: 0.75rem 1rem !important;
+  }
+}
