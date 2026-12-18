@@ -2142,28 +2142,21 @@ ${v.includeAsesmen ? `\n2. SOAL ASESMEN (${v.asesmenType}): ${soalInstr}` : ""}`
         return;
       }
 
-      let tempHost = null;
       try {
         showToast("Menyiapkan file PDF siap cetak...", "info");
         const v = getFormValues();
         const sourceEl = document.getElementById("previewDocument");
 
-        // Klon bersih seukuran lebar area cetak A4 (680px) tanpa border/shadow kartu
-        tempHost = document.createElement("div");
-        tempHost.style.position = "fixed";
-        tempHost.style.left = "-99999px";
-        tempHost.style.top = "0";
-        tempHost.style.width = "680px";
-        tempHost.style.background = "#ffffff";
-        tempHost.style.zIndex = "-1";
-
+        // Buat klon bersih tanpa menempelkannya ke left: -99999px
+        // Biarkan html2pdf merender dari posisi (0, 0) secara internal
         const clone = sourceEl.cloneNode(true);
         clone.removeAttribute("id");
         clone.className = "pdf-clean-clone";
         clone.style.fontFamily = getCssFontFamily(v.docFont);
-
-        tempHost.appendChild(clone);
-        document.body.appendChild(tempHost);
+        clone.style.width = "680px";
+        clone.style.maxWidth = "680px";
+        clone.style.margin = "0";
+        clone.style.padding = "0";
 
         const safeName = `${v.mapel}_${v.materi}`
           .replace(/[^a-zA-Z0-9\s-]/g, "")
@@ -2179,8 +2172,6 @@ ${v.includeAsesmen ? `\n2. SOAL ASESMEN (${v.asesmenType}): ${soalInstr}` : ""}`
             scale: 2,
             useCORS: true,
             logging: false,
-            width: 680,
-            windowWidth: 680,
             scrollX: 0,
             scrollY: 0
           },
@@ -2193,12 +2184,76 @@ ${v.includeAsesmen ? `\n2. SOAL ASESMEN (${v.asesmenType}): ${soalInstr}` : ""}`
       } catch (err) {
         console.error(err);
         showToast("Gagal membuat PDF: " + (err.message || err), "error");
-      } finally {
-        if (tempHost && tempHost.parentNode) {
-          tempHost.parentNode.removeChild(tempHost);
-        }
       }
     }
+
+    // async function exportToPdf() {
+    //   if (!state.generatedData) {
+    //     showToast("Silakan klik 'Buat Modul Ajar' terlebih dahulu.", "warning");
+    //     return;
+    //   }
+    //   if (typeof window.html2pdf === "undefined") {
+    //     showToast("Library html2pdf belum termuat. Periksa koneksi internet Anda.", "error");
+    //     return;
+    //   }
+
+    //   let tempHost = null;
+    //   try {
+    //     showToast("Menyiapkan file PDF siap cetak...", "info");
+    //     const v = getFormValues();
+    //     const sourceEl = document.getElementById("previewDocument");
+
+    //     // Klon bersih seukuran lebar area cetak A4 (680px) tanpa border/shadow kartu
+    //     tempHost = document.createElement("div");
+    //     tempHost.style.position = "fixed";
+    //     tempHost.style.left = "-99999px";
+    //     tempHost.style.top = "0";
+    //     tempHost.style.width = "680px";
+    //     tempHost.style.background = "#ffffff";
+    //     tempHost.style.zIndex = "-1";
+
+    //     const clone = sourceEl.cloneNode(true);
+    //     clone.removeAttribute("id");
+    //     clone.className = "pdf-clean-clone";
+    //     clone.style.fontFamily = getCssFontFamily(v.docFont);
+
+    //     tempHost.appendChild(clone);
+    //     document.body.appendChild(tempHost);
+
+    //     const safeName = `${v.mapel}_${v.materi}`
+    //       .replace(/[^a-zA-Z0-9\s-]/g, "")
+    //       .trim()
+    //       .replace(/\s+/g, "_")
+    //       .slice(0, 60);
+
+    //     const opt = {
+    //       margin: [15, 15, 15, 15],
+    //       filename: `Modul_Ajar_${safeName || "Pembelajaran"}.pdf`,
+    //       image: { type: "jpeg", quality: 0.98 },
+    //       html2canvas: {
+    //         scale: 2,
+    //         useCORS: true,
+    //         logging: false,
+    //         width: 680,
+    //         windowWidth: 680,
+    //         scrollX: 0,
+    //         scrollY: 0
+    //       },
+    //       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+    //       pagebreak: { mode: ["css", "legacy"] }
+    //     };
+
+    //     await window.html2pdf().set(opt).from(clone).save();
+    //     showToast("File PDF berhasil diunduh!", "success");
+    //   } catch (err) {
+    //     console.error(err);
+    //     showToast("Gagal membuat PDF: " + (err.message || err), "error");
+    //   } finally {
+    //     if (tempHost && tempHost.parentNode) {
+    //       tempHost.parentNode.removeChild(tempHost);
+    //     }
+    //   }
+    // }
 
     // =========================================================================
     // EKSPOR MICROSOFT WORD (.docx) DENGAN VERIFIKASI SANDI
